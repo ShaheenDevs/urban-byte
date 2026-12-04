@@ -1,12 +1,11 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 // import 'package:share_plus/share_plus.dart';
 import 'package:stacked/stacked.dart';
 import '../../../app/app.locator.dart';
 import '../../../models/inventory_item.dart';
 import '../../../services/inventory_service.dart';
 import '../../../services/financial_report_service.dart';
+import '../../../platform/platform_download.dart';
 
 class StockOperationsView extends StackedView<StockOperationsViewModel> {
   const StockOperationsView({super.key});
@@ -350,12 +349,18 @@ class _Suppliers extends StatelessWidget {
     try {
       final bytes =
           await vm.reports.buildSupplierLedgerWorkbook(ledger: ledger);
-      final dir = await getTemporaryDirectory();
-      final file =
-          File('${dir.path}/urban_byte_supplier_${supplier['id']}_ledger.xlsx');
-      await file.writeAsBytes(bytes, flush: true);
-      // await Share.shareXFiles([XFile(file.path)],
-      //     text: 'Supplier ledger - ${supplier['name']}');
+      final fileName = 'urban_byte_supplier_${supplier['id']}_ledger.xlsx';
+      final location = await saveBytes(
+        bytes,
+        fileName,
+        mimeType:
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Ledger exported: $location')),
+        );
+      }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
@@ -368,12 +373,17 @@ class _Suppliers extends StatelessWidget {
       BuildContext context) async {
     try {
       final bytes = await vm.reports.exportSupplierLedgerPdf(supplierId);
-      final dir = await getTemporaryDirectory();
-      final file =
-          File('${dir.path}/urban_byte_supplier_${supplierId}_ledger.pdf');
-      await file.writeAsBytes(bytes, flush: true);
-      // await Share.shareXFiles([XFile(file.path)],
-      //     text: 'Supplier ledger - ${supplier['name']}');
+      final fileName = 'urban_byte_supplier_${supplierId}_ledger.pdf';
+      final location = await saveBytes(
+        bytes,
+        fileName,
+        mimeType: 'application/pdf',
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Ledger exported: $location')),
+        );
+      }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
