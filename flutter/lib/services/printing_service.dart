@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../app/api_config.dart';
+import '../platform/network_printer.dart';
 
 class PrintingService {
   PrintingService({http.Client? client, FlutterSecureStorage? storage})
@@ -78,7 +79,12 @@ class PrintingService {
   }
 
   Future<void> _ensureBluetoothPermission() async {
-    if (Platform.isAndroid) {
+    if (kIsWeb) {
+      throw const PrintingException(
+        'Browsers cannot access paired Bluetooth printers. Use the Windows printer bridge or a browser-supported system printer.',
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
       // The plugin returns true automatically on Android versions before 12.
       // Only request Nearby Devices permissions when Android 12+ actually needs them.
       var granted = await PrintBluetoothThermal.isPermissionBluetoothGranted;
@@ -196,23 +202,16 @@ class PrintingService {
     final text = lines
         .map((line) => line.length > width ? line.substring(0, width) : line)
         .join('\n');
-    Socket? socket;
-    try {
-      socket = await Socket.connect(address, 9100,
-          timeout: const Duration(seconds: 5));
-      socket.add([0x1B, 0x40, 0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01]);
-      socket.add(latin1.encode(text));
-      socket.add([0x1B, 0x45, 0x00, 0x1B, 0x61, 0x00, 0x1D, 0x56, 0x00]);
-      await socket.flush().timeout(const Duration(seconds: 5));
-    } on SocketException catch (e) {
-      throw PrintingException(
-          'Cannot connect to printer at $address: ${e.message}');
-    } on TimeoutException {
-      throw PrintingException(
-          'Printer at $address did not respond within 5 seconds.');
-    } finally {
-      socket?.destroy();
+    if (kIsWeb) {
+      final id = printer['id']?.toString();
+      if (id == null || id.isEmpty) {
+        throw const PrintingException('Printer ID is missing.');
+      }
+      // Queue the test slip on the server; the Windows bridge prints it locally.
+      await _request('POST', '/printing/printers/$id/test');
+      return;
     }
+    await sendNetworkPrinterText(address, text);
   }
 
   Future<void> enqueueReceipt(String orderId, {String? printerId}) async {

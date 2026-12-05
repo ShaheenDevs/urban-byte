@@ -350,3 +350,42 @@ If this command fails, share the complete terminal output from the first error l
 - If the routing service is unavailable, the tracking page falls back to the existing approximate ETA based on the delivery distance recorded at order creation. The fallback is labelled Approx.; road results are labelled Road route.
 - `DELIVERY_ROUTING_BASE_URL` selects the OSRM-compatible routing server. The default public OSRM demo endpoint is for development/testing only and has no production SLA; configure a compliant hosted or self-hosted routing service before production use. Routing estimates do not include live traffic unless the chosen provider supplies it.
 - Public tracking links expose the customer pin and the rider's fresh location to anyone holding the unexpired private link. Share links only with the relevant customer.
+
+## Web and Windows desktop application
+
+The Flutter client is being prepared to run as the same role-based Urban Byte application in modern desktop browsers and as a Windows desktop executable. The Node.js/MySQL API remains the shared backend.
+
+### Build the web application
+
+From the repository root:
+
+```powershell
+cd flutter
+flutter pub get
+flutter build web --release --dart-define=API_BASE_URL=https://YOUR_API_DOMAIN/api/v1
+```
+
+Host the contents of `flutter/build/web/` on an HTTPS web server. Configure the backend `APP_ORIGIN` value with the exact web origin(s), comma-separated when multiple origins are required, so the API CORS policy allows the deployed frontend. Do not use the example API URL in a real deployment.
+
+In Microsoft Edge or Google Chrome, open the HTTPS application and use the browser's Install app option to install Urban Byte as a desktop PWA. The app uses the same API accounts, permissions and branch data as the mobile client; this is not a separate database.
+
+### Build the Windows desktop executable
+
+On Windows with Visual Studio C++ desktop build tools installed:
+
+```powershell
+cd flutter
+flutter pub get
+flutter build windows --release
+```
+
+The executable and runtime files are produced under `flutter/build/windows/x64/runner/Release/`. Keep the Windows printer bridge installed on the PC connected to the receipt printer when using local USB or Bluetooth/serial printer workflows.
+
+### Desktop platform notes
+
+- Browser report exports download through the browser. Windows and mobile exports are saved to the platform temporary directory.
+- Browsers cannot open raw TCP printer sockets or access already-paired classic Bluetooth printers like a native app. For reliable receipt and kitchen printing from the web client, use the Urban Byte Windows printer bridge and the server print-job queue.
+- Browser delivery GPS requires HTTPS (or localhost) and the rider must grant location permission. A browser tab cannot provide the same persistent background GPS behavior as the Android foreground location service; use the Android client for background rider tracking.
+- Use HTTPS in production. Browser secure storage, geolocation and PWA installation depend on a secure context.
+- Validate the deployed frontend origin in backend CORS settings and keep API secrets only on the server.
+

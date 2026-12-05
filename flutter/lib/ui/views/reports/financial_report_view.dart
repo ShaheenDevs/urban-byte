@@ -1,10 +1,10 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 // import 'package:share_plus/share_plus.dart';
 import 'package:stacked/stacked.dart';
 import '../../../app/app.locator.dart';
 import '../../../services/financial_report_service.dart';
+import '../../../platform/platform_download.dart';
 
 class FinancialReportView extends StackedView<FinancialReportViewModel> {
   const FinancialReportView({super.key});
@@ -333,15 +333,17 @@ class FinancialReportViewModel extends BaseViewModel {
           from: from,
           to: to,
           branchId: branchId);
-      final directory = await getTemporaryDirectory();
       final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
-      final file = File(
-          '${directory.path}/urban_byte_${report}_${stamp}.${format == 'csv' ? 'csv' : 'pdf'}');
-      await file.writeAsBytes(bytes, flush: true);
-      // await Share.shareXFiles([XFile(file.path)],
-      //     text: 'Urban Byte ${report} report (${from} to ${to})');
-      exportMessage =
-          'Report prepared. Choose Save or Share in the system sheet.';
+      final extension = format == 'csv' ? 'csv' : 'pdf';
+      final fileName = 'urban_byte_${report}_${stamp}.$extension';
+      final location = await saveBytes(
+        bytes,
+        fileName,
+        mimeType: format == 'csv' ? 'text/csv' : 'application/pdf',
+      );
+      exportMessage = kIsWeb
+          ? 'Downloaded $fileName.'
+          : 'Report saved to $location.';
     } catch (e) {
       exportMessage = e.toString();
     } finally {

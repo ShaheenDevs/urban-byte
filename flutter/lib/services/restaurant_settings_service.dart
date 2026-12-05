@@ -14,9 +14,10 @@ class RestaurantSettingsService {
   Future<Map<String, dynamic>> _request(String method,
       [Map<String, dynamic>? body]) async {
     final token = await _storage.read(key: 'access_token');
-    if (token == null || token.isEmpty)
+    if (token == null || token.isEmpty) {
       throw Exception('Please sign in again.');
-    final uri = Uri.parse(apiBaseUrl + '/settings');
+    }
+    final uri = Uri.parse('$apiBaseUrl/settings');
     final headers = {
       'Authorization': 'Bearer $token',
       'Content-Type': 'application/json'

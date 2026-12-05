@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
@@ -270,7 +270,7 @@ class DeliveryViewModel extends BaseViewModel {
     try {
       // Android 13+ needs notification permission for a visible foreground-service
       // notification. The location service is started only after the rider taps this action.
-      if (Platform.isAndroid) {
+      if ((!kIsWeb && defaultTargetPlatform == TargetPlatform.android)) {
         final notificationStatus = await Permission.notification.status;
         if (!notificationStatus.isGranted) {
           final requestedStatus = await Permission.notification.request();
@@ -290,7 +290,7 @@ class DeliveryViewModel extends BaseViewModel {
       // On Android, Geolocator runs this stream as a foreground location service.
       // This keeps updates flowing when the app is minimized or the screen is locked,
       // while the persistent notification makes sharing visible and easy to stop.
-      final LocationSettings locationSettings = Platform.isAndroid
+      final LocationSettings locationSettings = (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
           ? AndroidSettings(
               accuracy: LocationAccuracy.high,
               distanceFilter: 10,
