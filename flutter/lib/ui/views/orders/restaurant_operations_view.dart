@@ -459,7 +459,7 @@ class _KitchenFullscreenView extends StatelessWidget {
             ),
           ],
         ),
-        body: _Kitchen(vm, autoRefresh: false),
+        body: _Kitchen(vm),
       );
 }
 
