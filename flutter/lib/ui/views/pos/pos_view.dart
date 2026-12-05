@@ -544,6 +544,8 @@ class _PosViewState extends State<PosView> {
                           SizedBox(height: 310, child: cart)
                         ]);
                 }),
+        ),
+      ),
     );
   }
 
