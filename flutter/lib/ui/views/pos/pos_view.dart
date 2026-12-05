@@ -503,7 +503,7 @@ class _PosViewState extends State<PosView> {
     }
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.f, control: true):
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
             () => _productSearchFocus.requestFocus(),
         const SingleActivator(LogicalKeyboardKey.f2):
             () => _productSearchFocus.requestFocus(),
