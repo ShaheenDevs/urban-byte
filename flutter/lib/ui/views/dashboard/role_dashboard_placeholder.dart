@@ -642,7 +642,7 @@ class _MetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 145,
+        width: MediaQuery.sizeOf(context).width >= 1100 ? 230 : 145,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
