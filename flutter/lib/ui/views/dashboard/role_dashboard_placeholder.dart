@@ -61,7 +61,8 @@ class RoleDashboardPlaceholder extends StatelessWidget {
             ),
           ],
         ),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: LayoutBuilder(builder: (context, constraints) {
+          final content = ListView(padding: const EdgeInsets.all(16), children: [
           Text('Urban Byte', style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 6),
           Text('Welcome to your $roleName workspace.'),
@@ -319,9 +320,109 @@ class RoleDashboardPlaceholder extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => RestaurantOperationsView(
                             permissions: permissions))))),
-        ]),
+          ]);
+          if (constraints.maxWidth < 1100) return content;
+          final items = _desktopNavigationItems(permissions);
+          return Row(children: [
+            SizedBox(
+              width: 224,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  border: Border(
+                    right: BorderSide(color: Theme.of(context).dividerColor),
+                  ),
+                ),
+                child: NavigationRail(
+                  extended: true,
+                  minExtendedWidth: 216,
+                  selectedIndex: 0,
+                  onDestinationSelected: (index) {
+                    if (index == 0) return;
+                    Navigator.of(context).push(MaterialPageRoute(
+                      builder: items[index - 1].builder,
+                    ));
+                  },
+                  destinations: [
+                    const NavigationRailDestination(
+                      icon: Icon(Icons.dashboard_outlined),
+                      selectedIcon: Icon(Icons.dashboard),
+                      label: Text('Dashboard'),
+                    ),
+                    ...items.map((item) => NavigationRailDestination(
+                      icon: Icon(item.icon),
+                      label: Text(item.label),
+                    )),
+                  ],
+                ),
+              ),
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(child: content),
+          ]);
+        }),
       );
 }
+
+class _DashboardNavigationItem {
+  const _DashboardNavigationItem(this.label, this.icon, this.builder);
+  final String label;
+  final IconData icon;
+  final WidgetBuilder builder;
+}
+
+List<_DashboardNavigationItem> _desktopNavigationItems(
+        Set<String> permissions) =>
+    [
+      if (permissions.contains('orders.create') ||
+          permissions.contains('pos.use'))
+        _DashboardNavigationItem(
+          'Point of Sale',
+          Icons.point_of_sale,
+          (_) => const PosView(),
+        ),
+      if (permissions.contains('orders.view_own') ||
+          permissions.contains('orders.view_all') ||
+          permissions.contains('orders.create') ||
+          permissions.contains('kitchen.orders.view'))
+        _DashboardNavigationItem(
+          'Orders & Kitchen',
+          Icons.receipt_long,
+          (_) => RestaurantOperationsView(permissions: permissions),
+        ),
+      if (permissions.contains('inventory.view'))
+        _DashboardNavigationItem(
+          'Inventory',
+          Icons.inventory_2_outlined,
+          (_) => const InventoryView(),
+        ),
+      if (permissions.contains('reports.view'))
+        _DashboardNavigationItem(
+          'Financial Reports',
+          Icons.analytics_outlined,
+          (_) => const FinancialReportsView(),
+        ),
+      if (permissions.contains('staff.manage'))
+        _DashboardNavigationItem(
+          'Staff Management',
+          Icons.people_alt_outlined,
+          (_) => const StaffView(),
+        ),
+      if (permissions.contains('delivery.view_assigned') ||
+          permissions.contains('delivery.assignments.view_all'))
+        _DashboardNavigationItem(
+          'Delivery',
+          Icons.delivery_dining,
+          (_) => DeliveryView(permissions: permissions),
+        ),
+      if (permissions.contains('settings.manage'))
+        _DashboardNavigationItem(
+          'Settings',
+          Icons.settings_outlined,
+          (_) => const RestaurantSettingsView(),
+        ),
+    ];
+
 
 class DashboardSummaryPanel extends StatefulWidget {
   const DashboardSummaryPanel({super.key, required this.permissions});
