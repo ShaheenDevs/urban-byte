@@ -43,6 +43,16 @@ class RestaurantOperationsView
                         ),
                       ),
                     ),
+                    if (vm.canKitchen)
+                      IconButton(
+                        tooltip: 'Open full-screen Kitchen Display',
+                        icon: const Icon(Icons.fullscreen),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => _KitchenFullscreenView(vm: vm),
+                          ),
+                        ),
+                      ),
                   ],
                   bottom: const TabBar(tabs: [
                     Tab(text: 'Orders'),
@@ -428,9 +438,35 @@ class _Orders extends StatelessWidget {
           ]));
 }
 
-class _Kitchen extends StatefulWidget {
-  const _Kitchen(this.vm);
+class _KitchenFullscreenView extends StatelessWidget {
+  const _KitchenFullscreenView({required this.vm});
   final RestaurantOperationsViewModel vm;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: const Text('Kitchen Display'),
+          actions: [
+            IconButton(
+              tooltip: 'Refresh kitchen queue',
+              onPressed: vm.isBusy ? null : vm.load,
+              icon: const Icon(Icons.refresh),
+            ),
+            IconButton(
+              tooltip: 'Exit full screen',
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.fullscreen_exit),
+            ),
+          ],
+        ),
+        body: _Kitchen(vm),
+      );
+}
+
+class _Kitchen extends StatefulWidget {
+  const _Kitchen(this.vm, {this.autoRefresh = true});
+  final RestaurantOperationsViewModel vm;
+  final bool autoRefresh;
   @override
   State<_Kitchen> createState() => _KitchenState();
 }
@@ -442,11 +478,13 @@ class _KitchenState extends State<_Kitchen> {
   @override
   void initState() {
     super.initState();
-    _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (mounted && !widget.vm.isBusy && widget.vm.canKitchen) {
-        widget.vm.load();
-      }
-    });
+    if (widget.autoRefresh) {
+      _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+        if (mounted && !widget.vm.isBusy && widget.vm.canKitchen) {
+          widget.vm.load();
+        }
+      });
+    }
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
