@@ -464,9 +464,8 @@ class _KitchenFullscreenView extends StatelessWidget {
 }
 
 class _Kitchen extends StatefulWidget {
-  const _Kitchen(this.vm, {this.autoRefresh = true});
+  const _Kitchen(this.vm);
   final RestaurantOperationsViewModel vm;
-  final bool autoRefresh;
   @override
   State<_Kitchen> createState() => _KitchenState();
 }
@@ -478,13 +477,11 @@ class _KitchenState extends State<_Kitchen> {
   @override
   void initState() {
     super.initState();
-    if (widget.autoRefresh) {
-      _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-        if (mounted && !widget.vm.isBusy && widget.vm.canKitchen) {
-          widget.vm.load();
-        }
-      });
-    }
+    _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted && !widget.vm.isBusy && widget.vm.canKitchen) {
+        widget.vm.load();
+      }
+    });
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
