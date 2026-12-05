@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:urban_byte/models/inventory_item.dart';
 import '../../../app/app.locator.dart';
 import '../../../services/inventory_service.dart';
@@ -29,6 +30,8 @@ class _PosViewState extends State<PosView> {
   final _deliveryLongitude = TextEditingController();
   final _deliveryMapLink = TextEditingController();
   final _discount = TextEditingController(text: '0');
+  final _productSearch = TextEditingController();
+  final _productSearchFocus = FocusNode();
   List<RestaurantBranch> _branches = [];
   List<Map<String, dynamic>> _products = [];
   List<Map<String, dynamic>> _tables = [];
@@ -58,6 +61,8 @@ class _PosViewState extends State<PosView> {
     _deliveryLongitude.dispose();
     _deliveryMapLink.dispose();
     _discount.dispose();
+    _productSearch.dispose();
+    _productSearchFocus.dispose();
     super.dispose();
   }
 
@@ -496,7 +501,18 @@ class _PosViewState extends State<PosView> {
       if (c is Map && c['id'] != null)
         categories[c['id'].toString()] = c['name'].toString();
     }
-    return Scaffold(
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            () => _productSearchFocus.requestFocus(),
+        const SingleActivator(LogicalKeyboardKey.f2):
+            () => _productSearchFocus.requestFocus(),
+        const SingleActivator(LogicalKeyboardKey.escape):
+            () => _productSearchFocus.unfocus(),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
       appBar: AppBar(title: const Text('Urban Byte POS'), actions: [
         IconButton(
             onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh))
@@ -528,65 +544,109 @@ class _PosViewState extends State<PosView> {
                           SizedBox(height: 310, child: cart)
                         ]);
                 }),
+        ),
+      ),
     );
   }
 
-  Widget _menu(Map<String, String> categories) => Column(children: [
-        Padding(
-            padding: const EdgeInsets.all(10),
-            child: DropdownButtonFormField<String>(
-              value: _branchId,
-              decoration: const InputDecoration(
-                  labelText: 'Branch', border: OutlineInputBorder()),
-              items: _branches
-                  .map(
-                      (b) => DropdownMenuItem(value: b.id, child: Text(b.name)))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) {
-                  setState(() {
-                    _branchId = v;
-                    _cart.clear();
-                  });
-                  _load();
-                }
-              },
+  Widget _menu(Map<String, String> categories) {
+    final query = _productSearch.text.trim().toLowerCase();
+    final filtered = _products.where((product) {
+      final category = product['category'];
+      final matchesCategory = _categoryId == null ||
+          (category is Map && category['id'].toString() == _categoryId);
+      final name = product['name']?.toString().toLowerCase() ?? '';
+      final sku = product['sku']?.toString().toLowerCase() ?? '';
+      return matchesCategory &&
+          (query.isEmpty || name.contains(query) || sku.contains(query));
+    }).toList();
+
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+        child: TextField(
+          controller: _productSearch,
+          focusNode: _productSearchFocus,
+          textInputAction: TextInputAction.search,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: 'Search products',
+            hintText: 'Product name or SKU',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _productSearch.text.isEmpty
+                ? const Tooltip(message: 'Ctrl+F or F2', child: Icon(Icons.keyboard))
+                : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: () {
+                      _productSearch.clear();
+                      setState(() {});
+                      _productSearchFocus.requestFocus();
+                    },
+                    icon: const Icon(Icons.clear),
+                  ),
+            border: const OutlineInputBorder(),
+            isDense: true,
+          ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.all(10),
+        child: DropdownButtonFormField<String>(
+          value: _branchId,
+          decoration: const InputDecoration(
+              labelText: 'Branch', border: OutlineInputBorder()),
+          items: _branches
+              .map((b) => DropdownMenuItem(value: b.id, child: Text(b.name)))
+              .toList(),
+          onChanged: (v) {
+            if (v != null) {
+              setState(() {
+                _branchId = v;
+                _cart.clear();
+              });
+              _load();
+            }
+          },
+        ),
+      ),
+      SizedBox(
+        height: 48,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            ChoiceChip(
+              label: const Text('All'),
+              selected: _categoryId == null,
+              onSelected: (_) => setState(() => _categoryId = null),
+            ),
+            ...categories.entries.map((e) => Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: ChoiceChip(
+                label: Text(e.value),
+                selected: _categoryId == e.key,
+                onSelected: (_) => setState(() => _categoryId = e.key),
+              ),
             )),
-        SizedBox(
-            height: 48,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              ChoiceChip(
-                  label: const Text('All'),
-                  selected: _categoryId == null,
-                  onSelected: (_) => setState(() => _categoryId = null)),
-              ...categories.entries.map((e) => Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: ChoiceChip(
-                      label: Text(e.value),
-                      selected: _categoryId == e.key,
-                      onSelected: (_) => setState(() => _categoryId = e.key))))
-            ])),
-        Expanded(
-            child: GridView.builder(
+          ],
+        ),
+      ),
+      Expanded(
+        child: filtered.isEmpty
+            ? Center(
+                child: Text(query.isEmpty
+                    ? 'No products in this category.'
+                    : 'No products match "$query".'),
+              )
+            : GridView.builder(
                 padding: const EdgeInsets.all(8),
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 190,
-                    mainAxisExtent: 112,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8),
-                itemCount: _products
-                    .where((p) =>
-                        _categoryId == null ||
-                        (p['category'] is Map &&
-                            p['category']['id'].toString() == _categoryId))
-                    .length,
+                  maxCrossAxisExtent: 220,
+                  mainAxisExtent: 112,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                ),
+                itemCount: filtered.length,
                 itemBuilder: (context, index) {
-                  final filtered = _products
-                      .where((p) =>
-                          _categoryId == null ||
-                          (p['category'] is Map &&
-                              p['category']['id'].toString() == _categoryId))
-                      .toList();
                   final p = filtered[index];
                   final variants = (p['variants'] as List? ?? []);
                   final variant = variants.isEmpty
@@ -597,46 +657,48 @@ class _PosViewState extends State<PosView> {
                   final branchPrices = variant == null
                       ? <Map<String, dynamic>>[]
                       : (variant['branchPrices'] as List? ?? [])
-                          .map((value) =>
-                              Map<String, dynamic>.from(value as Map))
+                          .map((value) => Map<String, dynamic>.from(value as Map))
                           .toList();
                   final selectedBranchPrices = branchPrices
-                      .where(
-                          (value) => value['branchId']?.toString() == _branchId)
+                      .where((value) =>
+                          value['branchId']?.toString() == _branchId)
                       .toList();
                   final price = variant == null
                       ? '—'
                       : (selectedBranchPrices.isNotEmpty
-                          ? selectedBranchPrices.first['salePrice']
-                                  ?.toString() ??
-                              variant['basePrice']?.toString() ??
-                              '—'
+                          ? selectedBranchPrices.first['salePrice']?.toString() ??
+                              variant['basePrice']?.toString() ?? '—'
                           : variant['basePrice']?.toString() ?? '—');
                   return Card(
-                      child: InkWell(
-                          onTap: () => _add(p),
-                          child: Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(p['name'].toString(),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w600)),
-                                    Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text('PKR ' + price),
-                                          const Icon(Icons.add_circle_outline)
-                                        ])
-                                  ]))));
-                })),
-      ]);
+                    child: InkWell(
+                      onTap: () => _add(p),
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(p['name'].toString(),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w600)),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('PKR $price'),
+                                const Icon(Icons.add_circle_outline),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+      ),
+    ]);
+  }
 
   Widget _cartPanel() => Padding(
       padding: const EdgeInsets.all(12),
