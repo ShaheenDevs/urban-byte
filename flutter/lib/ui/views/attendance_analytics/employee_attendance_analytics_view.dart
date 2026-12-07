@@ -17,7 +17,9 @@ class _EmployeeAttendanceAnalyticsViewState extends State<EmployeeAttendanceAnal
   late int _year;
   late int _month;
   Map<String, dynamic> _report = {};
+  List<Map<String, dynamic>> _overtimeRequests = [];
   bool _loading = true;
+  bool _reviewBusy = false;
   String? _error;
 
   @override
@@ -36,9 +38,32 @@ class _EmployeeAttendanceAnalyticsViewState extends State<EmployeeAttendanceAnal
         _branches = await _inventory.branches();
         if (_branches.length == 1) _branchId = _branches.first.id.toString();
       }
-      _report = await _attendance.attendanceAnalytics(year: _year, month: _month, branchId: _branchId);
+      final results = await Future.wait([
+        _attendance.attendanceAnalytics(year: _year, month: _month, branchId: _branchId),
+        _attendance.overtimeRequests(branchId: _branchId, periodMonth: _monthKey, status: 'pending'),
+      ]);
+      _report = results[0] as Map<String, dynamic>;
+      _overtimeRequests = results[1] as List<Map<String, dynamic>>;
     } catch (error) { _error = error.toString(); }
     if (mounted) setState(() => _loading = false);
+  }
+
+  String get _monthKey => _year.toString().padLeft(4, '0') + '-' + _month.toString().padLeft(2, '0');
+
+  Future<void> _reviewOvertime(Map<String, dynamic> row, String decision) async {
+    if (_reviewBusy) return;
+    setState(() => _reviewBusy = true);
+    try {
+      await _attendance.decideOvertime(row['id'].toString(), decision);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Overtime ${decision}d.')));
+        await _load();
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _reviewBusy = false);
+    }
   }
 
   String _number(dynamic value, {int decimals = 0}) {
@@ -129,6 +154,29 @@ class _EmployeeAttendanceAnalyticsViewState extends State<EmployeeAttendanceAnal
                 DataCell(Text(_number(row['overtimeHours'], decimals: 2))),
               ])).toList(),
             ))),
+          const Divider(height: 32),
+          Row(children: [
+            Expanded(child: Text('Pending overtime approvals (${_overtimeRequests.length})', style: Theme.of(context).textTheme.titleMedium)),
+            IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+          ]),
+          if (_overtimeRequests.isEmpty)
+            const Text('No pending overtime requests for this month.')
+          else
+            ..._overtimeRequests.map((row) {
+              final employee = row['employee'] as Map? ?? {};
+              final branch = row['branch'] as Map? ?? {};
+              final minutes = int.tryParse(row['overtimeMinutes']?.toString() ?? '') ?? 0;
+              final worked = int.tryParse(row['workedMinutes']?.toString() ?? '') ?? 0;
+              return Card(child: ListTile(
+                title: Text(employee['name']?.toString() ?? 'Employee'),
+                subtitle: Text('${branch['name'] ?? 'Branch'} • ${row['workDate']}\\nWorked: ${(worked / 60).toStringAsFixed(2)} hours • Overtime: ${(minutes / 60).toStringAsFixed(2)} hours'),
+                isThreeLine: true,
+                trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(tooltip: 'Approve', onPressed: _reviewBusy ? null : () => _reviewOvertime(row, 'approve'), icon: const Icon(Icons.check_circle_outline, color: Colors.green)),
+                  IconButton(tooltip: 'Reject', onPressed: _reviewBusy ? null : () => _reviewOvertime(row, 'reject'), icon: const Icon(Icons.cancel_outlined, color: Colors.red)),
+                ]),
+              ));
+            }),
           const SizedBox(height: 8),
           Text('Attendance % = (present days + approved paid leave) ÷ scheduled days. Overtime is the daily total above 8 hours across completed attendance records.', style: Theme.of(context).textTheme.bodySmall),
           Text('Timezone: Pakistan (UTC+05:00).', style: Theme.of(context).textTheme.bodySmall),
