@@ -1,7 +1,7 @@
 'use strict';
 
 const { Op } = require('sequelize');
-const { AttendanceRecord, User, UserBranch, Role, Branch, AuditLog, sequelize } = require('../models');
+const { AttendanceRecord, User, UserBranch, Role, Branch, AuditLog, EmployeeShift, EmployeeLeave, AttendancePolicy, sequelize } = require('../models');
 
 function fail(message, status = 400, code = 'ATTENDANCE_ERROR') {
   const error = new Error(message); error.statusCode = status; error.code = code; return error;
@@ -145,4 +145,147 @@ async function list(restaurantId, query = {}, actor = {}) {
     ], order: [['checkInAt', 'DESC']], limit: Math.min(Math.max(Number(query.limit) || 100, 1), 500),
   });
 }
-module.exports = { checkIn, checkOut, createManual, current, list, listMine };
+
+
+function validIsoDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+async function analytics(restaurantId, actor, query = {}) {
+  const now = new Date(Date.now() + 5 * 60 * 60 * 1000);
+  const year = Number(query.year || now.getUTCFullYear());
+  const month = Number(query.month || now.getUTCMonth() + 1);
+  if (!Number.isInteger(year) || year < 2020 || year > 2100 || !Number.isInteger(month) || month < 1 || month > 12) {
+    throw fail('Provide a valid year and month.');
+  }
+  const monthStart = String(year).padStart(4, '0') + '-' + String(month).padStart(2, '0') + '-01';
+  const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+  const isAdmin = (actor.roles || []).includes('admin');
+  const allowedBranches = (actor.branchIds || []).map(Number);
+  const branchId = query.branchId ? Number(query.branchId) : null;
+  if (branchId !== null && (!Number.isSafeInteger(branchId) || branchId < 1)) throw fail('Invalid branchId.');
+  if (branchId !== null && !isAdmin && !allowedBranches.includes(branchId)) throw fail('You are not assigned to this branch.', 403, 'BRANCH_FORBIDDEN');
+  const branchWhere = branchId !== null ? { branchId } : (!isAdmin ? { branchId: { [Op.in]: allowedBranches.length ? allowedBranches : [-1] } } : {});
+  const attendanceStart = new Date(monthStart + 'T00:00:00+05:00');
+  const attendanceEnd = new Date(new Date(monthEnd + 'T00:00:00+05:00').getTime() + 86400000);
+  const baseWhere = { restaurantId, ...branchWhere };
+  const [shifts, records, leaves] = await Promise.all([
+    EmployeeShift.findAll({
+      where: { ...baseWhere, shiftDate: { [Op.between]: [monthStart, monthEnd] }, status: 'scheduled' },
+      include: [{ model: User, as: 'staff', attributes: ['id', 'name', 'email'] }],
+      order: [['shiftDate', 'ASC'], ['startTime', 'ASC']],
+    }),
+    AttendanceRecord.findAll({
+      where: { ...baseWhere, checkInAt: { [Op.gte]: attendanceStart, [Op.lt]: attendanceEnd } },
+      include: [{ model: User, as: 'staff', attributes: ['id', 'name', 'email'] }],
+      order: [['checkInAt', 'ASC']],
+    }),
+    EmployeeLeave.findAll({
+      where: { ...baseWhere, status: 'approved', startDate: { [Op.lte]: monthEnd }, endDate: { [Op.gte]: monthStart } },
+      include: [{ model: User, as: 'employee', attributes: ['id', 'name', 'email'] }],
+    }),
+  ]);
+  const policies = await AttendancePolicy.findAll({ where: { restaurantId, ...branchWhere } });
+  const policyByBranch = new Map(policies.map((row) => [Number(row.branchId), row]));
+  const employees = new Map();
+  const getEmployee = (user, branch) => {
+    if (!user) return null;
+    const key = String(user.id) + ':' + String(branch.id);
+    if (!employees.has(key)) employees.set(key, {
+      userId: Number(user.id), employeeName: user.name, email: user.email || null,
+      branchId: Number(branch.id), branchName: branch.name,
+      scheduledDays: 0, presentDays: 0, absentDays: 0, paidLeaveDays: 0,
+      unpaidLeaveDays: 0, lateArrivals: 0, lateMinutes: 0,
+      workedMinutes: 0, overtimeMinutes: 0,
+    });
+    return employees.get(key);
+  };
+  const branchMap = new Map();
+  for (const row of [...shifts, ...records, ...leaves]) {
+    const branch = row.branch || row.get?.('branch');
+    if (branch) branchMap.set(Number(branch.id), branch);
+  }
+  // Some Sequelize associations expose branch on the shift/record only when explicitly included.
+  const branchRows = await Branch.findAll({ where: { restaurantId, ...branchWhere }, attributes: ['id', 'name'] });
+  const branches = new Map(branchRows.map((row) => [Number(row.id), row]));
+  const scheduledByEmployee = new Map();
+  for (const shift of shifts) {
+    const employee = getEmployee(shift.staff, branches.get(Number(shift.branchId)));
+    if (!employee) continue;
+    const key = employee.userId + ':' + employee.branchId;
+    const day = String(shift.shiftDate).slice(0, 10);
+    if (!scheduledByEmployee.has(key)) scheduledByEmployee.set(key, new Map());
+    const byDate = scheduledByEmployee.get(key);
+    const existing = byDate.get(day);
+    if (!existing || String(shift.startTime) < String(existing.startTime)) byDate.set(day, shift);
+  }
+  const attendanceByEmployee = new Map();
+  for (const record of records) {
+    const branch = branches.get(Number(record.branchId));
+    const employee = getEmployee(record.staff, branch);
+    if (!employee) continue;
+    const key = employee.userId + ':' + employee.branchId;
+    const date = new Date(new Date(record.checkInAt).getTime() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    if (!attendanceByEmployee.has(key)) attendanceByEmployee.set(key, new Map());
+    const byDate = attendanceByEmployee.get(key);
+    if (!byDate.has(date)) byDate.set(date, []);
+    byDate.get(date).push(record);
+    if (record.checkOutAt) {
+      const minutes = Math.max(0, Math.floor((new Date(record.checkOutAt) - new Date(record.checkInAt)) / 60000));
+      employee.workedMinutes += minutes;
+      employee.overtimeMinutes += Math.max(0, minutes - 8 * 60);
+    }
+  }
+  const leavesByEmployee = new Map();
+  for (const leave of leaves) {
+    const branch = branches.get(Number(leave.branchId));
+    const employee = getEmployee(leave.employee, branch);
+    if (!employee) continue;
+    const key = employee.userId + ':' + employee.branchId;
+    if (!leavesByEmployee.has(key)) leavesByEmployee.set(key, new Map());
+    for (let day = String(leave.startDate); day <= String(leave.endDate); day = new Date(new Date(day + 'T00:00:00Z').getTime() + 86400000).toISOString().slice(0, 10)) {
+      if (day >= monthStart && day <= monthEnd) leavesByEmployee.get(key).set(day, leave.leaveType);
+    }
+  }
+  for (const [key, byDate] of scheduledByEmployee) {
+    const employee = employees.get(key);
+    const attendanceDates = attendanceByEmployee.get(key) || new Map();
+    const leaveDates = leavesByEmployee.get(key) || new Map();
+    const policy = policyByBranch.get(employee.branchId);
+    const grace = Number(policy?.lateGraceMinutes ?? 10);
+    for (const [date, shift] of byDate) {
+      employee.scheduledDays++;
+      const leaveType = leaveDates.get(date);
+      if (leaveType === 'paid') { employee.paidLeaveDays++; continue; }
+      if (leaveType === 'unpaid') { employee.unpaidLeaveDays++; employee.absentDays++; continue; }
+      const dayRecords = attendanceDates.get(date) || [];
+      if (!dayRecords.length) { employee.absentDays++; continue; }
+      employee.presentDays++;
+      const earliest = dayRecords.reduce((value, item) => new Date(item.checkInAt) < value ? new Date(item.checkInAt) : value, new Date(dayRecords[0].checkInAt));
+      const [hour, minute] = String(shift.startTime).slice(0, 5).split(':').map(Number);
+      const scheduledAt = new Date(date + 'T00:00:00+05:00');
+      scheduledAt.setUTCHours(scheduledAt.getUTCHours() + hour, scheduledAt.getUTCMinutes() + minute, 0, 0);
+      const late = Math.max(0, Math.floor((earliest - scheduledAt) / 60000) - grace);
+      if (late > 0) { employee.lateArrivals++; employee.lateMinutes += late; }
+    }
+  }
+  const rows = [...employees.values()].map((row) => ({
+    ...row,
+    attendancePercentage: row.scheduledDays ? Number(((row.presentDays + row.paidLeaveDays) / row.scheduledDays * 100).toFixed(1)) : 0,
+    workedHours: Number((row.workedMinutes / 60).toFixed(2)),
+    overtimeHours: Number((row.overtimeMinutes / 60).toFixed(2)),
+  })).sort((a, b) => a.branchName.localeCompare(b.branchName) || a.employeeName.localeCompare(b.employeeName));
+  const totals = rows.reduce((sum, row) => {
+    for (const field of ['scheduledDays', 'presentDays', 'absentDays', 'paidLeaveDays', 'unpaidLeaveDays', 'lateArrivals', 'lateMinutes', 'workedMinutes', 'overtimeMinutes']) sum[field] += row[field];
+    return sum;
+  }, { scheduledDays: 0, presentDays: 0, absentDays: 0, paidLeaveDays: 0, unpaidLeaveDays: 0, lateArrivals: 0, lateMinutes: 0, workedMinutes: 0, overtimeMinutes: 0 });
+  return {
+    year, month, monthStart, monthEnd,
+    totals: { ...totals, attendancePercentage: totals.scheduledDays ? Number(((totals.presentDays + totals.paidLeaveDays) / totals.scheduledDays * 100).toFixed(1)) : 0, workedHours: Number((totals.workedMinutes / 60).toFixed(2)), overtimeHours: Number((totals.overtimeMinutes / 60).toFixed(2)) },
+    employees: rows,
+  };
+}
+
+module.exports = { checkIn, checkOut, createManual, current, list, listMine, analytics };
