@@ -358,6 +358,13 @@ The Flutter client is being prepared to run as the same role-based Urban Byte ap
 ### Build the web application
 
 From the repository root:
+The same Flutter role-based client is available as a browser application, an installable Windows PWA, and a native Windows executable. All clients use the same Node.js/MySQL API, accounts, permissions and branch data.
+
+### Web deployment
+
+For a same-origin deployment, host flutter/build/web/ on an HTTPS static host and configure the web server to reverse-proxy /api/ to the backend. If API_BASE_URL is not provided at build time, the web client automatically uses the current origin's /api/v1 path.
+
+Build:
 
 ```powershell
 cd flutter
@@ -372,6 +379,20 @@ In Microsoft Edge or Google Chrome, open the HTTPS application and use the brows
 ### Build the Windows desktop executable
 
 On Windows with Visual Studio C++ desktop build tools installed:
+flutter build web --release
+```
+
+For a separately hosted API, pass its HTTPS endpoint:
+
+```powershell
+flutter build web --release --dart-define=API_BASE_URL=https://api.YOUR_DOMAIN/api/v1
+```
+
+Set backend APP_ORIGIN=https://app.YOUR_DOMAIN (comma-separated exact origins if multiple) and deploy the contents of flutter/build/web/. Use Edge or Chrome's Install app action to install Urban Byte as a desktop PWA.
+
+### Native Windows desktop
+
+On Windows with Visual Studio's Desktop development with C++ workload:
 
 ```powershell
 cd flutter
@@ -389,3 +410,14 @@ The executable and runtime files are produced under `flutter/build/windows/x64/r
 - Use HTTPS in production. Browser secure storage, geolocation and PWA installation depend on a secure context.
 - Validate the deployed frontend origin in backend CORS settings and keep API secrets only on the server.
 
+flutter build windows --release --dart-define=API_BASE_URL=https://api.YOUR_DOMAIN/api/v1
+```
+
+Distribute the complete flutter/build/windows/x64/runner/Release/ folder. The executable is branded UrbanByte.exe; its supporting DLLs and data folders are required.
+
+### Printer and GPS differences
+
+- Browsers cannot access raw TCP printer sockets or paired classic Bluetooth printers. Use the existing windows-printer-bridge/ on the PC connected to the receipt printer; it claims jobs from the server queue.
+- Browser delivery GPS requires HTTPS (or localhost) and permission, and it cannot replace Android's persistent foreground/background location service.
+- Native Windows printing is supported through the configured printer bridge. Direct mobile Bluetooth printing remains a mobile workflow.
+- Never embed API secrets or printer-bridge tokens in Flutter build arguments. Only the public API base URL belongs in API_BASE_URL.
