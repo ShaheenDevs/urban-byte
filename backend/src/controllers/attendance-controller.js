@@ -42,6 +42,10 @@ module.exports = {
     service.checkOut(restaurantId(req), req.auth.sub, req.body || {}, req.ip)
       .then((data) => success(res, data, 'Attendance check-out recorded.')).catch(next);
   },
+  myHistory(req, res, next) {
+    service.listMine(restaurantId(req), req.auth.sub, req.query)
+      .then((data) => success(res, data, 'Your attendance history loaded.')).catch(next);
+  },
   current(req, res, next) {
     service.current(restaurantId(req), req.auth.sub)
       .then((data) => success(res, data, 'Current attendance loaded.')).catch(next);
