@@ -13,6 +13,9 @@ class AttendanceShiftViewModel extends BaseViewModel {
   List<Map<String, dynamic>> staff = [];
   List<Map<String, dynamic>> attendanceRows = [];
   List<Map<String, dynamic>> shifts = [];
+  List<Map<String, dynamic>> leaveRows = [];
+  List<Map<String, dynamic>> myLeaves = [];
+  Map<String, dynamic>? policy;
   Map<String, dynamic>? current;
   String? branchId;
   String errorMessage = '';
@@ -41,10 +44,16 @@ class AttendanceShiftViewModel extends BaseViewModel {
         _attendance.currentAttendance(),
         _attendance.attendanceHistory(branchId: branchId, from: fromDate, to: toDate),
         _attendance.shifts(branchId: branchId, from: fromDate, to: toDate),
+        _attendance.myLeaveRequests(),
       ]);
       current = results[0] as Map<String, dynamic>?;
       attendanceRows = results[1] as List<Map<String, dynamic>>;
       shifts = results[2] as List<Map<String, dynamic>>;
+      myLeaves = results[3] as List<Map<String, dynamic>>;
+      if (branchId != null) {
+        try { policy = await _attendance.attendancePolicy(branchId!); } catch (_) { policy = null; }
+        try { leaveRows = await _attendance.leaveRequests(branchId: branchId); } catch (_) { leaveRows = []; }
+      } else { policy = null; leaveRows = []; }
     } catch (error) { errorMessage = error.toString(); }
     finally { setBusy(false); }
   }
@@ -90,6 +99,47 @@ class AttendanceShiftViewModel extends BaseViewModel {
       await _attendance.createShift(branchId: selectedBranch, userId: employeeId, shiftDate: _date(date), startTime: startTime, endTime: endTime, notes: notes);
       await reload();
     } catch (error) { errorMessage = error.toString(); }
+    finally { setBusy(false); }
+  }
+
+
+  Future<void> savePolicy({
+    required String selectedBranch,
+    required int graceMinutes,
+    required double deductionPerMinute,
+    required bool deductAbsence,
+  }) async {
+    setBusy(true); errorMessage = '';
+    try {
+      policy = await _attendance.saveAttendancePolicy(
+        branchId: selectedBranch,
+        lateGraceMinutes: graceMinutes,
+        lateDeductionPerMinute: deductionPerMinute,
+        deductAbsence: deductAbsence,
+      );
+    } catch (error) { errorMessage = error.toString(); }
+    finally { setBusy(false); }
+  }
+
+  Future<void> submitLeave({
+    required String selectedBranch,
+    required String startDate,
+    required String endDate,
+    required String leaveType,
+    required String reason,
+  }) async {
+    setBusy(true); errorMessage = '';
+    try {
+      await _attendance.requestLeave(branchId: selectedBranch, startDate: startDate, endDate: endDate, leaveType: leaveType, reason: reason);
+      await reload();
+    } catch (error) { errorMessage = error.toString(); }
+    finally { setBusy(false); }
+  }
+
+  Future<void> reviewLeave(String id, String decision) async {
+    setBusy(true); errorMessage = '';
+    try { await _attendance.decideLeave(id, decision); await reload(); }
+    catch (error) { errorMessage = error.toString(); }
     finally { setBusy(false); }
   }
 
