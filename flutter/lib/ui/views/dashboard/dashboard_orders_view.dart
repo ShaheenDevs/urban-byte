@@ -286,7 +286,7 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
   Future<void> _recordPayment(Map<String, dynamic> order) async {
     final orderId = order['id']?.toString();
     if (orderId == null || orderId.isEmpty) return;
-    final total = double.tryParse('\${order['grandTotal'] ?? 0}') ?? 0;
+    final total = double.tryParse('${order['grandTotal'] ?? 0}') ?? 0;
     final due = (total - _paidAmount(order)).clamp(0, total).toDouble();
     if (due <= 0) {
       _message('This order is already fully paid.');
@@ -300,14 +300,14 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text('Receive payment · \${order['orderNumber'] ?? orderId}'),
+          title: Text('Receive payment · ${order['orderNumber'] ?? orderId}'),
           content: SizedBox(
             width: 420,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Remaining due: \${_money(due)}',
+                Text('Remaining due: ${_money(due)}',
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
                 TextField(
