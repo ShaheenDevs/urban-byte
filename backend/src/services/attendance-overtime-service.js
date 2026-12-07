@@ -7,6 +7,10 @@ function fail(message, status = 400, code = 'OVERTIME_ERROR') {
   return Object.assign(new Error(message), { statusCode: status, code });
 }
 
+function calculateOvertimeMinutes(workedMinutes) {
+  return Math.max(0, Math.floor(Number(workedMinutes) || 0) - 480);
+}
+
 function localDate(value) {
   return new Date(new Date(value).getTime() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -22,7 +26,7 @@ async function refreshDailyOvertime(transaction, restaurantId, branchId, userId,
   });
   const workedMinutes = records.reduce((sum, row) =>
     sum + Math.max(0, Math.floor((new Date(row.checkOutAt) - new Date(row.checkInAt)) / 60000)), 0);
-  const overtimeMinutes = Math.max(0, workedMinutes - 480);
+  const overtimeMinutes = calculateOvertimeMinutes(workedMinutes);
   const where = { restaurantId, branchId, userId, workDate };
   const existing = await EmployeeOvertime.findOne({ where, transaction, lock: transaction.LOCK.UPDATE });
   if (overtimeMinutes === 0) {
@@ -106,4 +110,4 @@ async function decide(restaurantId, actor, overtimeId, input = {}) {
   });
 }
 
-module.exports = { refreshDailyOvertime, list, decide };
+module.exports = { calculateOvertimeMinutes, refreshDailyOvertime, list, decide };
