@@ -21,6 +21,10 @@ module.exports = {
     service.current(restaurantId(req), req.auth.sub)
       .then((data) => success(res, data, 'Current attendance loaded.')).catch(next);
   },
+  createManual(req, res, next) {
+    service.createManual(restaurantId(req), { id: req.auth.sub, roles: req.user?.roles || [], branchIds: req.user?.branchIds || [] }, req.body || {}, req.ip)
+      .then((data) => success(res, data, 'Manual attendance entry created.', 201)).catch(next);
+  },
   list(req, res, next) {
     service.list(restaurantId(req), req.query, req.user || req.auth)
       .then((data) => success(res, data, 'Attendance history loaded.')).catch(next);
