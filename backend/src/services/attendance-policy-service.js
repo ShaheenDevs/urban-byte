@@ -67,9 +67,7 @@ async function decideLeave(restaurantId, actor, id, decision, ipAddress) {
     await branch(restaurantId, actor, leave.branchId, transaction);
     if (leave.status !== 'pending') throw fail('Only pending leave requests can be reviewed.', 409, 'LEAVE_STATUS_INVALID');
     if (decision === 'approve') {
-      const conflictingShift = await EmployeeShift.findOne({ where: { restaurantId, branchId: leave.branchId, userId: leave.userId, status: 'scheduled', shiftDate: { [Op.between]: [leave.startDate, leave.endDate] } }, transaction });
-      // Leave may cover scheduled shifts; do not cancel the roster because it is needed for payroll audit.
-      if (conflictingShift) leave.notes = undefined;
+      // Keep scheduled shifts intact; payroll needs them to classify approved leave correctly.
     }
     leave.status = decision === 'approve' ? 'approved' : 'rejected';
     leave.reviewedByUserId = actor.id; leave.reviewedAt = new Date();
@@ -87,14 +85,20 @@ function summarizePayrollAttendance({ shifts, attendance, leaves, policy, monthS
   }
   const leaveByDate = new Map();
   for (const leave of leaves) {
-    for (let day = leave.startDate; day <= leave.endDate; day = new Date(new Date(day + 'T00:00:00Z').getTime() + 86400000).toISOString().slice(0, 10)) leaveByDate.set(day, leave.leaveType);
+    for (let day = leave.startDate; day <= leave.endDate; day = new Date(new Date(day + 'T00:00:00Z').getTime() + 86400000).toISOString().slice(0, 10)) {
+      if (day >= monthStart && day <= monthEnd) leaveByDate.set(day, leave.leaveType);
+    }
+  }
+  const shiftByDate = new Map();
+  for (const shift of shifts) {
+    if (shift.shiftDate < monthStart || shift.shiftDate > monthEnd || shift.status !== 'scheduled') continue;
+    const existing = shiftByDate.get(shift.shiftDate);
+    if (!existing || String(shift.startTime) < String(existing.startTime)) shiftByDate.set(shift.shiftDate, shift);
   }
   let scheduledDays = 0, absentDays = 0, paidLeaveDays = 0, unpaidLeaveDays = 0, lateMinutes = 0, lateDeduction = 0;
   const grace = Number(policy?.lateGraceMinutes ?? 10);
   const rate = Number(policy?.lateDeductionPerMinute ?? 0);
-  for (const shift of shifts) {
-    const date = shift.shiftDate;
-    if (date < monthStart || date > monthEnd || shift.status !== 'scheduled') continue;
+  for (const [date, shift] of shiftByDate) {
     scheduledDays++;
     const leaveType = leaveByDate.get(date);
     if (leaveType === 'paid') { paidLeaveDays++; continue; }
