@@ -43,6 +43,15 @@ class AttendanceShiftService {
     return payload['data'];
   }
 
+  Future<Map<String, dynamic>> attendanceAnalytics({required int year, required int month, String? branchId}) async {
+    final data = await _request('GET', '/attendance/analytics', query: {
+      'year': year.toString(),
+      'month': month.toString(),
+      if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
+    });
+    return Map<String, dynamic>.from(data as Map);
+  }
+
   Future<Map<String, dynamic>> myShifts() async {
     final data = await _request('GET', '/employee-shifts/me');
     return Map<String, dynamic>.from(data as Map);
