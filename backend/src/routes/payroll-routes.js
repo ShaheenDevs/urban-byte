@@ -10,7 +10,7 @@ router.put('/employees/:userId/salary', requirePermission('payroll.manage'), con
 router.post('/generate', requirePermission('payroll.manage'), controller.generate);
 router.get('/', requirePermission('payroll.view'), controller.list);
 router.get('/advances', requirePermission('payroll.view'), controller.advances);
-router.post('/advances', requirePermission('payroll.manage'), controller.createAdvance);
+router.post('/advances', requirePermission('payroll.advance.manage'), controller.createAdvance);
 router.post('/advances/:advanceId/decision', requirePermission('payroll.approve'), controller.decideAdvance);
 router.patch('/:payrollId/adjustments', requirePermission('payroll.manage'), controller.adjust);
 router.post('/:payrollId/approve', requirePermission('payroll.approve'), controller.approve);
