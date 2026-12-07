@@ -14,6 +14,7 @@ import '../cash_shift/cash_shift_view.dart';
 import '../reports/financial_reports_view.dart';
 import '../branch_operations/branch_operations_view.dart';
 import '../attendance_shifts/attendance_shift_view.dart';
+import '../attendance_analytics/employee_attendance_analytics_view.dart';
 import '../stock_transfers/stock_transfer_view.dart';
 import '../owner_dashboard/consolidated_owner_dashboard_view.dart';
 import '../expenses/expenses_view.dart';
@@ -188,6 +189,18 @@ class RoleDashboardPlaceholder extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AttendanceShiftView()),
+                ),
+              ),
+            ),
+          if (permissions.contains('staff.manage'))
+            Card(
+              child: ListTile(
+                leading: const CircleAvatar(child: Icon(Icons.query_stats)),
+                title: const Text('Employee Attendance Analytics'),
+                subtitle: const Text('Monthly attendance, punctuality, leave, worked hours and overtime'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const EmployeeAttendanceAnalyticsView()),
                 ),
               ),
             ),
@@ -432,6 +445,12 @@ List<_DashboardNavigationItem> _desktopNavigationItems(
           'Employee Payroll',
           Icons.account_balance_wallet_outlined,
           (_) => const PayrollView(),
+        ),
+      if (permissions.contains('staff.manage'))
+        _DashboardNavigationItem(
+          'Attendance Analytics',
+          Icons.query_stats,
+          (_) => const EmployeeAttendanceAnalyticsView(),
         ),
       if (permissions.contains('staff.manage'))
         _DashboardNavigationItem(
