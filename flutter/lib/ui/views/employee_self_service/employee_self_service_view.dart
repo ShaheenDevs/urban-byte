@@ -16,7 +16,7 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
   String? _error, _branchId;
   Map<String, dynamic>? _current;
   Map<String, dynamic> _shiftData = {}, _payrollData = {};
-  List<Map<String, dynamic>> _leaves = [];
+  List<Map<String, dynamic>> _leaves = [], _attendanceHistory = [];
 
   List<Map<String, dynamic>> get _branches => (_shiftData['branches'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
   List<Map<String, dynamic>> get _shifts => (_shiftData['shifts'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
@@ -34,13 +34,14 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
     try {
       final values = await Future.wait([
         _attendance.currentAttendance(), _attendance.myShifts(),
-        _attendance.myLeaveRequests(), _payroll.myPayroll(),
+        _attendance.myLeaveRequests(), _payroll.myPayroll(), _attendance.myAttendanceHistory(),
       ]);
       if (!mounted) return;
       _current = values[0] as Map<String, dynamic>?;
       _shiftData = Map<String, dynamic>.from(values[1] as Map);
       _leaves = values[2] as List<Map<String, dynamic>>;
       _payrollData = Map<String, dynamic>.from(values[3] as Map);
+      _attendanceHistory = values[4] as List<Map<String, dynamic>>;
       final activeBranch = (_current?['branch'] as Map?)?['id']?.toString();
       _branchId ??= activeBranch ?? (_branches.isNotEmpty ? _branches.first['id']?.toString() : null);
     } catch (e) { _error = e.toString(); }
@@ -55,6 +56,29 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
   }
 
   void _message(String value) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+
+  double get _completedHours => _attendanceHistory.fold<double>(0, (sum, row) {
+    final start = DateTime.tryParse(row['checkInAt']?.toString() ?? '');
+    final end = DateTime.tryParse(row['checkOutAt']?.toString() ?? '');
+    if (start == null || end == null || end.isBefore(start)) return sum;
+    return sum + end.difference(start).inMinutes / 60;
+  });
+
+  String _duration(Map row) {
+    final start = DateTime.tryParse(row['checkInAt']?.toString() ?? '');
+    final end = DateTime.tryParse(row['checkOutAt']?.toString() ?? '');
+    if (start == null) return 'Time unavailable';
+    if (end == null) return 'Still checked in';
+    final minutes = end.difference(start).inMinutes;
+    if (minutes < 0) return 'Invalid time range';
+    return '${minutes ~/ 60}h ${minutes % 60}m';
+  }
+
+  String _time(dynamic value) {
+    final parsed = DateTime.tryParse(value?.toString() ?? '');
+    if (parsed == null) return '--';
+    return TimeOfDay.fromDateTime(parsed.toLocal()).format(context);
+  }
 
   Future<void> _checkIn() async {
     if (_branchId == null) { _message('No active branch assignment found. Contact your manager.'); return; }
@@ -166,6 +190,40 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                   label: Text(_current == null ? 'Check in' : 'Check out'),
                 )),
               ]))),
+              const SizedBox(height: 12),
+              Text('Attendance history (last 30 days)', style: Theme.of(context).textTheme.titleLarge),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      const Icon(Icons.schedule_outlined),
+                      const SizedBox(width: 8),
+                      Text('Completed hours: ${_completedHours.toStringAsFixed(1)}'),
+                      const Spacer(),
+                      Text('Records: ${_attendanceHistory.length}'),
+                    ]),
+                    const Divider(),
+                    if (_attendanceHistory.isEmpty)
+                      const Text('No attendance records found for this period.')
+                    else
+                      ..._attendanceHistory.map((record) {
+                        final branch = record['branch'] as Map? ?? {};
+                        final checkedOut = record['checkOutAt'] != null;
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(checkedOut ? Icons.check_circle_outline : Icons.timelapse),
+                          title: Text(record['checkInAt']?.toString().substring(0, 10) ?? 'Attendance'),
+                          subtitle: Text(
+                            '${branch['name'] ?? 'Branch'} • In ${_time(record['checkInAt'])} • Out ${_time(record['checkOutAt'])}',
+                          ),
+                          trailing: Text(_duration(record)),
+                          isThreeLine: true,
+                        );
+                      }),
+                  ]),
+                ),
+              ),
               const SizedBox(height: 12),
               Text('My shifts (next 60 days)', style: Theme.of(context).textTheme.titleLarge),
               if (_shifts.isEmpty) const Text('No upcoming shifts found.'),
