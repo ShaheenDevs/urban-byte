@@ -19,18 +19,20 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
   @override
   Widget builder(BuildContext context, AttendanceShiftViewModel model, Widget? child) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Attendance & Shifts'),
           actions: [
             IconButton(tooltip: 'Add manual attendance', onPressed: model.isBusy || model.branches.isEmpty || model.staff.isEmpty ? null : () => _addManualAttendance(context, model), icon: const Icon(Icons.playlist_add)),
+            IconButton(tooltip: 'Attendance policy', onPressed: model.isBusy || model.branchId == null ? null : () => _editPolicy(context, model), icon: const Icon(Icons.tune)),
             IconButton(onPressed: model.isBusy ? null : model.reload, icon: const Icon(Icons.refresh)),
           ],
           bottom: const TabBar(tabs: [
             Tab(icon: Icon(Icons.fingerprint), text: 'My Attendance'),
             Tab(icon: Icon(Icons.fact_check_outlined), text: 'Attendance'),
             Tab(icon: Icon(Icons.calendar_month), text: 'Shifts'),
+            Tab(icon: Icon(Icons.event_note), text: 'Leaves'),
           ]),
         ),
         floatingActionButton: FloatingActionButton.extended(
@@ -63,6 +65,7 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                     _myAttendance(context, model),
                     _attendanceHistory(context, model),
                     _shiftList(context, model),
+                    _leaveList(context, model),
                   ]),
           ),
         ]),
@@ -190,6 +193,63 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
   }
 
 
+  Widget _leaveList(BuildContext context, AttendanceShiftViewModel model) {
+    final rows = model.leaveRows.isNotEmpty ? model.leaveRows : model.myLeaves;
+    return RefreshIndicator(onRefresh: model.reload, child: ListView(padding: const EdgeInsets.all(16), children: [
+      Row(children: [Expanded(child: Text('Leave requests', style: Theme.of(context).textTheme.titleMedium)), FilledButton.icon(onPressed: model.isBusy || model.branches.isEmpty ? null : () => _requestLeave(context, model), icon: const Icon(Icons.add), label: const Text('Request leave'))]),
+      const SizedBox(height: 8),
+      if (rows.isEmpty) const ListTile(title: Text('No leave requests found.')),
+      ...rows.map((leave) {
+        final employee = leave['employee'] is Map ? (leave['employee'] as Map)['name'] : 'Employee';
+        final pending = leave['status'] == 'pending';
+        return Card(child: ListTile(title: Text(employee?.toString() ?? 'Employee'), subtitle: Text('${leave['startDate']} – ${leave['endDate']} · ${leave['leaveType']} leave\n${leave['reason']}\nStatus: ${leave['status']}'), isThreeLine: true, trailing: pending && model.leaveRows.isNotEmpty ? Wrap(children: [
+          IconButton(tooltip: 'Approve', onPressed: model.isBusy ? null : () => model.reviewLeave('${leave['id']}', 'approve'), icon: const Icon(Icons.check_circle_outline)),
+          IconButton(tooltip: 'Reject', onPressed: model.isBusy ? null : () => model.reviewLeave('${leave['id']}', 'reject'), icon: const Icon(Icons.cancel_outlined)),
+        ]) : Chip(label: Text('${leave['status'] ?? 'pending'}'.toUpperCase()))));
+      }),
+      if (model.policy != null) ListTile(leading: const Icon(Icons.rule), title: const Text('Current attendance policy'), subtitle: Text('Grace: ${model.policy!['lateGraceMinutes']} min · Late deduction: PKR ${model.policy!['lateDeductionPerMinute']}/min · Absence deduction: ${model.policy!['deductAbsence'] == true ? 'On' : 'Off'}')),
+    ]));
+  }
+
+  Future<void> _editPolicy(BuildContext context, AttendanceShiftViewModel model) async {
+    final current = model.policy ?? {};
+    final grace = TextEditingController(text: (current['lateGraceMinutes'] ?? 10).toString());
+    final rate = TextEditingController(text: (current['lateDeductionPerMinute'] ?? 0).toString());
+    bool deductAbsence = current['deductAbsence'] != false;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+      title: const Text('Branch attendance policy'),
+      content: SizedBox(width: 400, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: grace, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Late grace minutes (0–240)')),
+        TextField(controller: rate, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Deduction per late minute (PKR)')),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Deduct scheduled absences'), value: deductAbsence, onChanged: (v) => setState(() => deductAbsence = v)),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Save policy'))],
+    )));
+    if (saved == true && model.branchId != null) { await model.savePolicy(selectedBranch: model.branchId!, graceMinutes: int.tryParse(grace.text) ?? 10, deductionPerMinute: double.tryParse(rate.text) ?? 0, deductAbsence: deductAbsence); await model.reload(); }
+    grace.dispose(); rate.dispose();
+  }
+
+  Future<void> _requestLeave(BuildContext context, AttendanceShiftViewModel model) async {
+    final reason = TextEditingController();
+    DateTime start = DateTime.now(), end = DateTime.now();
+    String? branchId = model.branchId ?? (model.branches.length == 1 ? model.branches.first.id : null);
+    String leaveType = 'paid';
+    final form = GlobalKey<FormState>();
+    String dateText(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    final submit = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+      title: const Text('Request employee leave'),
+      content: SizedBox(width: 420, child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        DropdownButtonFormField<String>(value: branchId, decoration: const InputDecoration(labelText: 'Branch'), items: model.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(), onChanged: (v) => setState(() => branchId = v), validator: (v) => v == null ? 'Select branch' : null),
+        ListTile(contentPadding: EdgeInsets.zero, title: const Text('Start date'), subtitle: Text(dateText(start)), onTap: () async { final d = await showDatePicker(context: context, firstDate: DateTime.now().subtract(const Duration(days: 30)), lastDate: DateTime.now().add(const Duration(days: 365)), initialDate: start); if (d != null) setState(() { start = d; if (end.isBefore(start)) end = start; }); }),
+        ListTile(contentPadding: EdgeInsets.zero, title: const Text('End date'), subtitle: Text(dateText(end)), onTap: () async { final d = await showDatePicker(context: context, firstDate: start, lastDate: DateTime.now().add(const Duration(days: 365)), initialDate: end.isBefore(start) ? start : end); if (d != null) setState(() => end = d); }),
+        DropdownButtonFormField<String>(value: leaveType, decoration: const InputDecoration(labelText: 'Leave type'), items: const [DropdownMenuItem(value: 'paid', child: Text('Paid leave')), DropdownMenuItem(value: 'unpaid', child: Text('Unpaid leave'))], onChanged: (v) => setState(() => leaveType = v ?? 'paid')),
+        TextFormField(controller: reason, maxLength: 500, decoration: const InputDecoration(labelText: 'Reason'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter reason' : null),
+      ])))),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')), FilledButton(onPressed: () { if (form.currentState?.validate() == true) Navigator.pop(dialogContext, true); }, child: const Text('Submit request'))],
+    )));
+    if (submit == true && branchId != null) await model.submitLeave(selectedBranch: branchId!, startDate: dateText(start), endDate: dateText(end), leaveType: leaveType, reason: reason.text.trim());
+    reason.dispose();
+  }
   Future<void> _addManualAttendance(BuildContext context, AttendanceShiftViewModel model) async {
     final formKey = GlobalKey<FormState>();
     final note = TextEditingController();
