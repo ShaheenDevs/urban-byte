@@ -34,14 +34,29 @@ async function refreshDailyOvertime(transaction, restaurantId, branchId, userId,
     return null;
   }
   if (!existing) {
-    return EmployeeOvertime.create({
+    const created = await EmployeeOvertime.create({
       ...where, workedMinutes, overtimeMinutes, status: 'pending',
     }, { transaction });
+    await AuditLog.create({
+      restaurantId, branchId, actorUserId: userId, entityType: 'employee_overtime',
+      entityId: String(created.id), action: 'attendance.overtime_requested',
+      metadata: { userId, workDate, workedMinutes, overtimeMinutes },
+      afterData: { status: 'pending', workedMinutes, overtimeMinutes },
+    }, { transaction });
+    return created;
   }
   if (Number(existing.workedMinutes) !== workedMinutes || Number(existing.overtimeMinutes) !== overtimeMinutes) {
+    const before = { status: existing.status, workedMinutes: existing.workedMinutes, overtimeMinutes: existing.overtimeMinutes };
     await existing.update({
       workedMinutes, overtimeMinutes, status: 'pending',
       reviewedByUserId: null, reviewedAt: null, reviewNote: null,
+    }, { transaction });
+    await AuditLog.create({
+      restaurantId, branchId, actorUserId: userId, entityType: 'employee_overtime',
+      entityId: String(existing.id), action: 'attendance.overtime_recalculated',
+      metadata: { userId, workDate, before, workedMinutes, overtimeMinutes },
+      beforeData: before,
+      afterData: { status: 'pending', workedMinutes, overtimeMinutes },
     }, { transaction });
   }
   return existing;
