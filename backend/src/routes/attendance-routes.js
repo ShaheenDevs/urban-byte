@@ -7,6 +7,12 @@ const controller = require('../controllers/attendance-controller');
 
 router.use(authenticate);
 router.get('/me', controller.current);
+router.get('/leaves/me', controller.myLeaves);
+router.post('/leaves', controller.requestLeave);
+router.get('/leaves', requirePermission('staff.manage'), controller.leaves);
+router.patch('/leaves/:leaveId/decision', requirePermission('staff.manage'), controller.decideLeave);
+router.get('/policy', requirePermission('staff.manage'), controller.policy);
+router.put('/policy', requirePermission('staff.manage'), controller.savePolicy);
 router.post('/check-in', controller.checkIn);
 router.post('/check-out', controller.checkOut);
 router.get('/', requirePermission('staff.manage'), controller.list);
