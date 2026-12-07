@@ -9,6 +9,7 @@ router.get('/salaries', requirePermission('payroll.view'), controller.salaries);
 router.put('/employees/:userId/salary', requirePermission('payroll.manage'), controller.setSalary);
 router.post('/generate', requirePermission('payroll.manage'), controller.generate);
 router.get('/', requirePermission('payroll.view'), controller.list);
+router.patch('/:payrollId/adjustments', requirePermission('payroll.manage'), controller.adjust);
 router.post('/:payrollId/approve', requirePermission('payroll.approve'), controller.approve);
 router.post('/:payrollId/pay', requirePermission('payroll.pay'), controller.pay);
 module.exports = router;
