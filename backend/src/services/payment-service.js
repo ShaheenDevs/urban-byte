@@ -14,7 +14,10 @@ async function record(restaurantId,user,input={}){
   assertBranch(user,order.branchId);
   if(order.paymentStatus==='paid'||order.paymentStatus==='refunded')throw fail('This order cannot accept another payment.',409);
   if(Number(amount)>Number(order.grandTotal))throw fail('Payment cannot exceed the outstanding order total.');
-  const markReceived = input.markReceived === true && user.permissions.includes('payments.record');
+  // Electronic transfers must be verified by a user with payments.verify.
+  // POS confirmation alone cannot prove that Easypaisa/JazzCash/bank funds arrived.
+  const markReceived = input.markReceived === true &&
+   user.permissions.includes('payments.record') && ['cash', 'card'].includes(method);
   const committed = Number(await Payment.sum('amount', {
    where: { orderId: order.id, restaurantId, status: { [Op.in]: ['pending', 'verified'] } }, transaction
   }) || 0);
