@@ -145,6 +145,21 @@ async function listPayroll(restaurantId, user, query = {}) {
     ], order: [['periodMonth', 'DESC'], ['createdAt', 'DESC']], limit: 300,
   });
 }
+
+async function myPayroll(restaurantId, userId) {
+  const salary = await EmployeeSalarySetting.findOne({
+    where: { restaurantId, userId, isActive: true },
+    attributes: ['salaryType', 'baseSalary', 'monthlyAllowances', 'overtimeHourlyRate', 'effectiveFrom'],
+  });
+  const records = await PayrollRecord.findAll({
+    where: { restaurantId, userId },
+    include: [{ model: Branch, as: 'branch', attributes: ['id', 'name', 'code'] }],
+    order: [['periodMonth', 'DESC']],
+    limit: 24,
+  });
+  return { salary, records };
+}
+
 async function decide(restaurantId, actor, id, action, input = {}) {
   return sequelize.transaction(async (transaction) => {
     const record = await PayrollRecord.findOne({ where: { id: Number(id), restaurantId }, transaction, lock: transaction.LOCK.UPDATE });
@@ -167,7 +182,7 @@ async function decide(restaurantId, actor, id, action, input = {}) {
   });
 }
 module.exports = {
-  setSalary, listSalaries, generate, listPayroll,
+  setSalary, listSalaries, generate, listPayroll, myPayroll,
   approve: (restaurantId, actor, id) => decide(restaurantId, actor, id, 'approve'),
   markPaid: (restaurantId, actor, id, input) => decide(restaurantId, actor, id, 'pay', input),
 };
