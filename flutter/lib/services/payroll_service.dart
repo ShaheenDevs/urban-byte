@@ -50,6 +50,15 @@ class PayrollService {
   }
   Future<Map<String, dynamic>> generate({required String branchId, required String month}) async =>
       Map<String, dynamic>.from(await _request('POST', '/payroll/generate', body: {'branchId': int.parse(branchId), 'periodMonth': month}) as Map);
+  Future<List<Map<String, dynamic>>> advances({String? branchId}) async {
+    final query = branchId == null ? '' : '?branchId=$branchId';
+    return _rows(await _request('GET', '/payroll/advances$query'));
+  }
+  Future<void> createAdvance({required String employeeId, required String branchId, required double amount, required double monthlyDeduction, required String purpose, required String startMonth}) async => _request('POST', '/payroll/advances', body: {
+    'userId': int.parse(employeeId), 'branchId': int.parse(branchId), 'amount': amount,
+    'monthlyDeduction': monthlyDeduction, 'purpose': purpose, 'startMonth': startMonth,
+  });
+  Future<void> decideAdvance(String id, String decision) async => _request('POST', '/payroll/advances/$id/decision', body: {'decision': decision});
   Future<void> adjustDraft(String id, {required double deductions, required double advanceDeduction, String reason = ''}) async => _request('PATCH', '/payroll/$id/adjustments', body: {
     'deductions': deductions, 'advanceDeduction': advanceDeduction, if (reason.trim().isNotEmpty) 'reason': reason.trim(),
   });
