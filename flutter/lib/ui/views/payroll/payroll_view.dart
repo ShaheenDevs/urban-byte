@@ -108,6 +108,40 @@ class _PayrollViewState extends State<PayrollView> {
       return null;
     });
 
+  Future<void> _adjustDraft(Map<String, dynamic> row) async {
+    final deductions = TextEditingController(text: (row['deductions'] ?? 0).toString());
+    final advance = TextEditingController(text: (row['advanceDeduction'] ?? 0).toString());
+    final reason = TextEditingController();
+    final form = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Adjust employee salary'),
+      content: SizedBox(width: 400, child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        _moneyField(deductions, 'Other deductions (PKR)'),
+        _moneyField(advance, 'Advance deduction (PKR)'),
+        TextFormField(controller: reason, maxLength: 250, decoration: const InputDecoration(labelText: 'Reason (optional)')),
+        const SizedBox(height: 8),
+        const Text('Total deductions cannot exceed this employee’s gross salary.'),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () { if (form.currentState?.validate() == true) Navigator.pop(dialogContext, true); }, child: const Text('Save adjustment')),
+      ],
+    ));
+    if (saved == true) {
+      try {
+        await _payroll.adjustDraft(row['id'].toString(),
+          deductions: double.parse(deductions.text),
+          advanceDeduction: double.parse(advance.text),
+          reason: reason.text);
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Employee payroll adjustment saved.')));
+        await _load();
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+    deductions.dispose(); advance.dispose(); reason.dispose();
+  }
+
   Future<void> _review(Map<String, dynamic> row, String action) async {
     setState(() => _busy = true);
     try {
@@ -178,7 +212,7 @@ class _PayrollViewState extends State<PayrollView> {
             Text('Base: PKR ${row['baseAmount']} • Allowances: ${row['allowanceAmount']} • Overtime: ${row['overtimeAmount']}'),
             Text('Deductions: PKR ${row['deductions']} • Advance: ${row['advanceDeduction']}'),
             Text('Net salary: PKR ${row['netAmount']}', style: Theme.of(context).textTheme.titleMedium),
-            if (!_busy && status == 'draft') Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () => _review(row, 'approve'), icon: const Icon(Icons.verified_outlined), label: const Text('Approve'))),
+            if (!_busy && status == 'draft') Wrap(alignment: WrapAlignment.end, spacing: 8, children: [TextButton.icon(onPressed: () => _adjustDraft(row), icon: const Icon(Icons.tune), label: const Text('Adjust')), FilledButton.tonalIcon(onPressed: () => _review(row, 'approve'), icon: const Icon(Icons.verified_outlined), label: const Text('Approve'))]),
             if (!_busy && status == 'approved') Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: () => _review(row, 'pay'), icon: const Icon(Icons.payments), label: const Text('Record payment'))),
             if (status == 'paid') Text('Paid via ${row['paymentMethod'] ?? ''} • ${row['paidAt'] ?? ''}'),
           ])));
