@@ -96,8 +96,12 @@ async function generate(restaurantId, actor, input = {}) {
     if (!setting) continue;
     const existing = await PayrollRecord.findOne({ where: { restaurantId, userId: employee.id, periodMonth: input.periodMonth } });
     if (existing) continue;
+    const effectiveStart = setting.effectiveFrom > input.periodMonth + '-31'
+      ? null
+      : new Date(Math.max(start.getTime(), new Date(setting.effectiveFrom + 'T00:00:00+05:00').getTime()));
+    if (!effectiveStart || effectiveStart >= end) continue;
     const attendance = await AttendanceRecord.findAll({
-      where: { restaurantId, branchId, userId: employee.id, checkInAt: { [Op.gte]: start, [Op.lt]: end }, checkOutAt: { [Op.ne]: null } },
+      where: { restaurantId, branchId, userId: employee.id, checkInAt: { [Op.gte]: effectiveStart, [Op.lt]: end }, checkOutAt: { [Op.ne]: null } },
       attributes: ['checkInAt', 'checkOutAt'],
     });
     const presentDays = new Set(attendance.map((row) => {
@@ -110,7 +114,7 @@ async function generate(restaurantId, actor, input = {}) {
     const monthlyAllowances = Number(setting.monthlyAllowances);
     const divisor = setting.salaryType === 'monthly' ? days : 1;
     const baseAmount = setting.salaryType === 'hourly' ? baseSalary * workedHours : setting.salaryType === 'daily' ? baseSalary * presentDays : (baseSalary / divisor) * presentDays;
-    const allowanceAmount = setting.salaryType === 'monthly' ? (monthlyAllowances / days) * presentDays : monthlyAllowances * presentDays;
+    const allowanceAmount = (monthlyAllowances / days) * presentDays;
     const overtimeAmount = overtimeHours * Number(setting.overtimeHourlyRate);
     const gross = baseAmount + allowanceAmount + overtimeAmount;
     if (deductions + advanceDeduction > gross) throw fail('Deductions cannot exceed gross salary for ' + employee.name + '.');
