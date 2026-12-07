@@ -147,12 +147,6 @@ async function list(restaurantId, query = {}, actor = {}) {
 }
 
 
-function validIsoDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value + 'T00:00:00Z');
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
 async function analytics(restaurantId, actor, query = {}) {
   const now = new Date(Date.now() + 5 * 60 * 60 * 1000);
   const year = Number(query.year || now.getUTCFullYear());
@@ -202,11 +196,6 @@ async function analytics(restaurantId, actor, query = {}) {
     });
     return employees.get(key);
   };
-  const branchMap = new Map();
-  for (const row of [...shifts, ...records, ...leaves]) {
-    const branch = row.branch || row.get?.('branch');
-    if (branch) branchMap.set(Number(branch.id), branch);
-  }
   // Some Sequelize associations expose branch on the shift/record only when explicitly included.
   const branchRows = await Branch.findAll({ where: { restaurantId, ...branchWhere }, attributes: ['id', 'name'] });
   const branches = new Map(branchRows.map((row) => [Number(row.id), row]));
@@ -222,6 +211,7 @@ async function analytics(restaurantId, actor, query = {}) {
     if (!existing || String(shift.startTime) < String(existing.startTime)) byDate.set(day, shift);
   }
   const attendanceByEmployee = new Map();
+  const workedByEmployeeDate = new Map();
   for (const record of records) {
     const branch = branches.get(Number(record.branchId));
     const employee = getEmployee(record.staff, branch);
@@ -235,7 +225,8 @@ async function analytics(restaurantId, actor, query = {}) {
     if (record.checkOutAt) {
       const minutes = Math.max(0, Math.floor((new Date(record.checkOutAt) - new Date(record.checkInAt)) / 60000));
       employee.workedMinutes += minutes;
-      employee.overtimeMinutes += Math.max(0, minutes - 8 * 60);
+      const workKey = key + ':' + date;
+      workedByEmployeeDate.set(workKey, (workedByEmployeeDate.get(workKey) || 0) + minutes);
     }
   }
   const leavesByEmployee = new Map();
@@ -270,6 +261,12 @@ async function analytics(restaurantId, actor, query = {}) {
       const late = Math.max(0, Math.floor((earliest - scheduledAt) / 60000) - grace);
       if (late > 0) { employee.lateArrivals++; employee.lateMinutes += late; }
     }
+  }
+  for (const [workKey, minutes] of workedByEmployeeDate) {
+    const separator = workKey.indexOf(':');
+    const employeeKey = workKey.slice(0, separator);
+    const employee = employees.get(employeeKey);
+    if (employee) employee.overtimeMinutes += Math.max(0, minutes - 8 * 60);
   }
   const rows = [...employees.values()].map((row) => ({
     ...row,
