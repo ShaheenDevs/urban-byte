@@ -465,7 +465,7 @@ class _PayrollViewState extends State<PayrollView> {
                       return Card(
                         child: ListTile(
                           title: Text(employee['name']?.toString() ?? 'Employee'),
-                          subtitle: Text('Amount PKR ${advance['amount']} • Balance PKR ${advance['balance']} • Monthly PKR ${advance['monthlyDeduction']}\
+                          subtitle: Text('Amount PKR ${advance['amount']} • Balance PKR ${advance['balance']} • Monthly PKR ${advance['monthlyDeduction']}\n${advance['purpose']} • Starts ${advance['startMonth']}'),
 ${advance['purpose']} • Starts ${advance['startMonth']}'),
                           isThreeLine: true,
                           trailing: status == 'pending'
