@@ -1,7 +1,7 @@
 'use strict';
 
 const { Op } = require('sequelize');
-const { EmployeeSalarySetting, PayrollRecord, AttendanceRecord, User, UserBranch, Branch, AuditLog, sequelize } = require('../models');
+const { EmployeeSalarySetting, PayrollRecord, EmployeeAdvance, EmployeeAdvanceRepayment, AttendanceRecord, User, UserBranch, Branch, AuditLog, sequelize } = require('../models');
 
 function fail(message, status = 400, code = 'PAYROLL_ERROR') {
   return Object.assign(new Error(message), { statusCode: status, code });
@@ -169,6 +169,125 @@ async function myPayroll(restaurantId, userId) {
   return { salary, records };
 }
 
+async function createAdvance(restaurantId, actor, input = {}) {
+  const userId = Number(input.userId);
+  const branchId = Number(input.branchId);
+  const amount = money(input.amount, 'Advance amount');
+  const monthlyDeduction = money(input.monthlyDeduction, 'Monthly deduction');
+  const purpose = String(input.purpose || '').trim().slice(0, 250);
+  const startMonth = String(input.startMonth || '');
+  monthRange(startMonth);
+  if (!Number.isSafeInteger(userId) || userId < 1 || !Number.isSafeInteger(branchId) || branchId < 1) throw fail('Select a valid employee and branch.');
+  if (amount <= 0 || monthlyDeduction <= 0 || monthlyDeduction > amount) throw fail('Advance and monthly deduction must be positive; instalment cannot exceed the advance.');
+  if (!purpose) throw fail('Enter the reason for this advance.');
+  return sequelize.transaction(async (transaction) => {
+    const branch = await Branch.findOne({ where: { id: branchId, restaurantId, isActive: true }, transaction });
+    if (!branch) throw fail('Branch not found or inactive.', 404, 'BRANCH_NOT_FOUND');
+    assertBranch(actor, branchId);
+    const employee = await User.findOne({ where: { id: userId, restaurantId, isActive: true }, transaction });
+    if (!employee) throw fail('Active employee not found.', 404, 'STAFF_NOT_FOUND');
+    const assignment = await UserBranch.findOne({ where: { userId, branchId }, transaction });
+    if (!assignment) throw fail('Employee is not assigned to the selected branch.', 400, 'EMPLOYEE_BRANCH_MISMATCH');
+    const advance = await EmployeeAdvance.create({
+      restaurantId, branchId, userId, amount: amount.toFixed(2), balance: amount.toFixed(2),
+      monthlyDeduction: monthlyDeduction.toFixed(2), purpose, startMonth, status: 'pending', requestedByUserId: actor.id,
+    }, { transaction });
+    await AuditLog.create({
+      restaurantId, branchId, actorUserId: actor.id, entityType: 'employee_advance',
+      entityId: String(advance.id), action: 'payroll.advance_requested',
+      metadata: { userId, amount, monthlyDeduction, purpose, startMonth },
+      afterData: { userId, branchId, amount, balance: amount, monthlyDeduction, purpose, startMonth, status: 'pending' },
+      ipAddress: actor.ipAddress || null,
+    }, { transaction });
+    return advance;
+  });
+}
+
+async function listAdvances(restaurantId, actor, query = {}) {
+  const where = { restaurantId };
+  if (query.branchId) {
+    where.branchId = Number(query.branchId);
+    if (!Number.isSafeInteger(where.branchId) || where.branchId < 1) throw fail('Invalid branchId.');
+    assertBranch(actor, where.branchId);
+  } else if (!(actor.roles || []).includes('admin')) {
+    where.branchId = { [Op.in]: (actor.branchIds || []).map(Number) };
+  }
+  if (query.status) {
+    if (!['pending', 'approved', 'rejected', 'closed'].includes(query.status)) throw fail('Invalid advance status.');
+    where.status = query.status;
+  }
+  return EmployeeAdvance.findAll({
+    where,
+    include: [
+      { model: User, as: 'employee', attributes: ['id', 'name', 'email', 'phone'] },
+      { model: Branch, as: 'branch', attributes: ['id', 'name', 'code'] },
+    ],
+    order: [['createdAt', 'DESC']], limit: 300,
+  });
+}
+
+async function decideAdvance(restaurantId, actor, id, decision) {
+  if (!['approve', 'reject'].includes(decision)) throw fail('Invalid advance decision.');
+  return sequelize.transaction(async (transaction) => {
+    const advance = await EmployeeAdvance.findOne({
+      where: { id: Number(id), restaurantId }, transaction, lock: transaction.LOCK.UPDATE,
+    });
+    if (!advance) throw fail('Employee advance not found.', 404, 'ADVANCE_NOT_FOUND');
+    assertBranch(actor, advance.branchId);
+    if (advance.status !== 'pending') throw fail('Only pending advances can be approved or rejected.', 409, 'ADVANCE_STATUS_INVALID');
+    advance.status = decision === 'approve' ? 'approved' : 'rejected';
+    advance.approvedByUserId = actor.id;
+    advance.approvedAt = new Date();
+    await advance.save({ transaction });
+    await AuditLog.create({
+      restaurantId, branchId: advance.branchId, actorUserId: actor.id,
+      entityType: 'employee_advance', entityId: String(advance.id),
+      action: decision === 'approve' ? 'payroll.advance_approved' : 'payroll.advance_rejected',
+      metadata: { userId: advance.userId, amount: advance.amount, decision },
+      afterData: { userId: advance.userId, amount: advance.amount, balance: advance.balance, status: advance.status },
+      ipAddress: actor.ipAddress || null,
+    }, { transaction });
+    return advance;
+  });
+}
+
+async function applyAdvanceRepayments(transaction, restaurantId, actor, payrollRecord) {
+  const requested = money(payrollRecord.advanceDeduction, 'Advance deduction');
+  if (requested <= 0) return;
+  const advances = await EmployeeAdvance.findAll({
+    where: {
+      restaurantId, branchId: payrollRecord.branchId, userId: payrollRecord.userId,
+      status: 'approved', startMonth: { [Op.lte]: payrollRecord.periodMonth }, balance: { [Op.gt]: 0 },
+    },
+    order: [['createdAt', 'ASC'], ['id', 'ASC']],
+    transaction, lock: transaction.LOCK.UPDATE,
+  });
+  let remaining = requested;
+  for (const advance of advances) {
+    if (remaining <= 0) break;
+    const availableThisMonth = Math.min(Number(advance.balance), Number(advance.monthlyDeduction));
+    const allocated = Math.min(remaining, availableThisMonth);
+    if (allocated <= 0) continue;
+    const balance = Number(advance.balance) - allocated;
+    advance.balance = balance.toFixed(2);
+    if (balance <= 0) advance.status = 'closed';
+    await advance.save({ transaction });
+    await EmployeeAdvanceRepayment.create({
+      restaurantId, advanceId: advance.id, payrollRecordId: payrollRecord.id,
+      userId: payrollRecord.userId, amount: allocated.toFixed(2),
+    }, { transaction });
+    await AuditLog.create({
+      restaurantId, branchId: payrollRecord.branchId, actorUserId: actor.id,
+      entityType: 'employee_advance', entityId: String(advance.id),
+      action: 'payroll.advance_repaid',
+      metadata: { payrollRecordId: payrollRecord.id, amount: allocated, remainingBalance: balance },
+      afterData: { balance, status: advance.status, payrollRecordId: payrollRecord.id },
+    }, { transaction });
+    remaining = Number((remaining - allocated).toFixed(2));
+  }
+  if (remaining > 0.009) throw fail('Approved employee advances do not have enough eligible balance for this payroll deduction.');
+}
+
 async function adjustDraft(restaurantId, actor, id, input = {}) {
   return sequelize.transaction(async (transaction) => {
     const record = await PayrollRecord.findOne({
@@ -215,6 +334,7 @@ async function decide(restaurantId, actor, id, action, input = {}) {
       if (record.status !== 'approved') throw fail('Only approved payroll can be marked paid.', 409, 'PAYROLL_STATUS_INVALID');
       const method = input.paymentMethod;
       if (!['cash', 'bank_transfer', 'easypaisa', 'jazzcash'].includes(method)) throw fail('Select a valid salary payment method.');
+      await applyAdvanceRepayments(transaction, restaurantId, actor, record);
       record.status = 'paid'; record.paidByUserId = actor.id; record.paidAt = new Date();
       record.paymentMethod = method;
       record.paymentReference = input.paymentReference ? String(input.paymentReference).trim().slice(0, 120) : null;
@@ -225,7 +345,7 @@ async function decide(restaurantId, actor, id, action, input = {}) {
   });
 }
 module.exports = {
-  setSalary, listSalaries, generate, listPayroll, myPayroll, adjustDraft,
+  setSalary, listSalaries, generate, listPayroll, myPayroll, adjustDraft, createAdvance, listAdvances, decideAdvance,
   approve: (restaurantId, actor, id) => decide(restaurantId, actor, id, 'approve'),
   markPaid: (restaurantId, actor, id, input) => decide(restaurantId, actor, id, 'pay', input),
 };
