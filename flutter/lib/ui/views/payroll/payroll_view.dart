@@ -229,7 +229,7 @@ class _PayrollViewState extends State<PayrollView> {
         }),
         const Divider(height: 28),
         Row(children: [
-          Expanded(child: Text('Employee advances (\${_advances.length})', style: Theme.of(context).textTheme.titleMedium)),
+          Expanded(child: Text('Employee advances (${_advances.length})', style: Theme.of(context).textTheme.titleMedium)),
           OutlinedButton.icon(onPressed: _busy || _branchId == null ? null : _createAdvanceDialog, icon: const Icon(Icons.add), label: const Text('New advance')),
         ]),
         if (_advances.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('No employee advances recorded for this branch.')),
@@ -238,7 +238,7 @@ class _PayrollViewState extends State<PayrollView> {
           final status = advance['status']?.toString() ?? 'pending';
           return Card(child: ListTile(
             title: Text(employee['name']?.toString() ?? 'Employee'),
-            subtitle: Text('Amount PKR \${advance['amount']} • Balance PKR \${advance['balance']} • Monthly PKR \${advance['monthlyDeduction']}\n\${advance['purpose']} • Starts \${advance['startMonth']}'),
+            subtitle: Text('Amount PKR ${advance['amount']} • Balance PKR ${advance['balance']} • Monthly PKR ${advance['monthlyDeduction']}\n${advance['purpose']} • Starts ${advance['startMonth']}'),
             isThreeLine: true,
             trailing: status == 'pending' && !_busy ? Wrap(mainAxisSize: MainAxisSize.min, children: [
               IconButton(tooltip: 'Approve advance', onPressed: () => _decideAdvance(advance, 'approve'), icon: const Icon(Icons.check_circle_outline)),
@@ -247,7 +247,7 @@ class _PayrollViewState extends State<PayrollView> {
           ));
         }),
         const Divider(height: 28),
-        Text('Monthly payroll (\${_records.length})', style: Theme.of(context).textTheme.titleMedium),
+        Text('Monthly payroll (${_records.length})', style: Theme.of(context).textTheme.titleMedium),
         if (_records.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Text('No payroll records for this period. Set salaries and generate payroll.')),
         ..._records.map((row) {
           final employee = row['employee'] as Map? ?? {};
@@ -298,7 +298,7 @@ class _PayrollViewState extends State<PayrollView> {
     setState(() => _busy = true);
     try {
       await _payroll.decideAdvance(row['id'].toString(), decision);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Advance \${decision}d successfully.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Advance ${decision}d successfully.')));
       await _load();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
