@@ -52,6 +52,24 @@ class AttendanceShiftViewModel extends BaseViewModel {
   Future<void> selectBranch(String? value) async { branchId = value; await reload(); }
   Future<void> selectRange(DateTime start, DateTime end) async { from = start; to = end; await reload(); }
 
+  Future<void> createManualAttendance({
+    required String selectedBranch,
+    required String employeeId,
+    required DateTime checkInAt,
+    DateTime? checkOutAt,
+    String? note,
+  }) async {
+    setBusy(true); errorMessage = '';
+    try {
+      await _attendance.createManualAttendance(
+        branchId: selectedBranch, userId: employeeId,
+        checkInAt: checkInAt, checkOutAt: checkOutAt, note: note,
+      );
+      await reload();
+    } catch (error) { errorMessage = error.toString(); }
+    finally { setBusy(false); }
+  }
+
   Future<void> checkIn(String selectedBranch, {String? note}) async {
     setBusy(true); errorMessage = '';
     try { await _attendance.checkIn(branchId: selectedBranch, note: note); await reload(); }
