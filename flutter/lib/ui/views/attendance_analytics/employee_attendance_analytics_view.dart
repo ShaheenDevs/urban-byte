@@ -89,6 +89,7 @@ class _EmployeeAttendanceAnalyticsViewState extends State<EmployeeAttendanceAnal
           const SizedBox(height: 12),
           Wrap(spacing: 10, runSpacing: 10, children: [
             _Metric(label: 'Attendance', value: _number(totals['attendancePercentage'], decimals: 1) + '%'),
+            _Metric(label: 'Scheduled days', value: _number(totals['scheduledDays'])),
             _Metric(label: 'Present days', value: _number(totals['presentDays'])),
             _Metric(label: 'Absent days', value: _number(totals['absentDays'])),
             _Metric(label: 'Paid leave', value: _number(totals['paidLeaveDays'])),
@@ -107,7 +108,7 @@ class _EmployeeAttendanceAnalyticsViewState extends State<EmployeeAttendanceAnal
             Card(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: DataTable(
               columns: const [
                 DataColumn(label: Text('Employee')), DataColumn(label: Text('Branch')),
-                DataColumn(label: Text('Attendance')), DataColumn(label: Text('Present')),
+                DataColumn(label: Text('Attendance')), DataColumn(label: Text('Scheduled')), DataColumn(label: Text('Present')),
                 DataColumn(label: Text('Absent')), DataColumn(label: Text('Paid leave')),
                 DataColumn(label: Text('Unpaid leave')), DataColumn(label: Text('Late count')),
                 DataColumn(label: Text('Late min')), DataColumn(label: Text('Hours')),
@@ -117,6 +118,7 @@ class _EmployeeAttendanceAnalyticsViewState extends State<EmployeeAttendanceAnal
                 DataCell(SizedBox(width: 150, child: Text(row['employeeName']?.toString() ?? '—'))),
                 DataCell(Text(row['branchName']?.toString() ?? '—')),
                 DataCell(Text(_number(row['attendancePercentage'], decimals: 1) + '%')),
+                DataCell(Text(_number(row['scheduledDays']))),
                 DataCell(Text(_number(row['presentDays']))),
                 DataCell(Text(_number(row['absentDays']))),
                 DataCell(Text(_number(row['paidLeaveDays']))),
@@ -128,7 +130,7 @@ class _EmployeeAttendanceAnalyticsViewState extends State<EmployeeAttendanceAnal
               ])).toList(),
             ))),
           const SizedBox(height: 8),
-          Text('Attendance % = (present days + approved paid leave) ÷ scheduled days. Overtime is time above 8 hours in a completed attendance record.', style: Theme.of(context).textTheme.bodySmall),
+          Text('Attendance % = (present days + approved paid leave) ÷ scheduled days. Overtime is the daily total above 8 hours across completed attendance records.', style: Theme.of(context).textTheme.bodySmall),
           Text('Timezone: Pakistan (UTC+05:00).', style: Theme.of(context).textTheme.bodySmall),
         ],
       ]),
