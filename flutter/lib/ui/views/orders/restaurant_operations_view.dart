@@ -301,8 +301,11 @@ class _Orders extends StatelessWidget {
       await vm.load();
       if (fullyPaid) await _printPaidBill(context, order);
       if (context.mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Payment received and updated.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(payment['status'] == 'verified'
+              ? 'Payment received and verified.'
+              : 'Payment recorded as pending. An authorized user must verify it.'),
+        ));
     } catch (e) {
       if (context.mounted)
         ScaffoldMessenger.of(context)
