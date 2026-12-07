@@ -108,7 +108,7 @@ async function generate(restaurantId, actor, input = {}) {
       ? null
       : new Date(Math.max(start.getTime(), new Date(setting.effectiveFrom + 'T00:00:00+05:00').getTime()));
     if (!effectiveStart || effectiveStart >= end) continue;
-    const effectiveDate = effectiveStart.toISOString().slice(0, 10);
+    const effectiveDate = setting.effectiveFrom > input.periodMonth + '-01' ? setting.effectiveFrom : input.periodMonth + '-01';
     const monthEndDate = new Date(Date.UTC(Number(input.periodMonth.slice(0, 4)), Number(input.periodMonth.slice(5, 7)), 0)).toISOString().slice(0, 10);
     const attendance = await AttendanceRecord.findAll({
       where: { restaurantId, branchId, userId: employee.id, checkInAt: { [Op.gte]: effectiveStart, [Op.lt]: end }, checkOutAt: { [Op.ne]: null } },
