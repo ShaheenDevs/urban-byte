@@ -18,6 +18,7 @@ class PayrollService {
       'GET' => await http.get(uri, headers: headers),
       'POST' => await http.post(uri, headers: headers, body: jsonEncode(body ?? {})),
       'PUT' => await http.put(uri, headers: headers, body: jsonEncode(body ?? {})),
+      'PATCH' => await http.patch(uri, headers: headers, body: jsonEncode(body ?? {})),
       _ => throw Exception('Unsupported payroll request.'),
     };
     final decoded = jsonDecode(response.body);
@@ -49,6 +50,9 @@ class PayrollService {
   }
   Future<Map<String, dynamic>> generate({required String branchId, required String month}) async =>
       Map<String, dynamic>.from(await _request('POST', '/payroll/generate', body: {'branchId': int.parse(branchId), 'periodMonth': month}) as Map);
+  Future<void> adjustDraft(String id, {required double deductions, required double advanceDeduction, String reason = ''}) async => _request('PATCH', '/payroll/$id/adjustments', body: {
+    'deductions': deductions, 'advanceDeduction': advanceDeduction, if (reason.trim().isNotEmpty) 'reason': reason.trim(),
+  });
   Future<void> approve(String id) async => _request('POST', '/payroll/$id/approve');
   Future<void> markPaid(String id, String method, String reference) async => _request('POST', '/payroll/$id/pay', body: {
     'paymentMethod': method, if (reference.trim().isNotEmpty) 'paymentReference': reference.trim(),
