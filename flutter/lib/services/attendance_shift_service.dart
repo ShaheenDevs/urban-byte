@@ -59,6 +59,23 @@ class AttendanceShiftService {
     return _rows(data);
   }
 
+  Future<Map<String, dynamic>> createManualAttendance({
+    required String branchId,
+    required String userId,
+    required DateTime checkInAt,
+    DateTime? checkOutAt,
+    String? note,
+  }) async {
+    final data = await _request('POST', '/attendance/manual', body: {
+      'branchId': int.parse(branchId),
+      'userId': int.parse(userId),
+      'checkInAt': checkInAt.toUtc().toIso8601String(),
+      if (checkOutAt != null) 'checkOutAt': checkOutAt.toUtc().toIso8601String(),
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    });
+    return Map<String, dynamic>.from(data as Map);
+  }
+
   Future<Map<String, dynamic>> checkIn({required String branchId, String? note}) async {
     final data = await _request('POST', '/attendance/check-in', body: {
       'branchId': int.parse(branchId),
