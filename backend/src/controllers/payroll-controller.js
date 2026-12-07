@@ -11,6 +11,7 @@ function actor(req) {
 }
 const wrap = (fn, message, status = 200) => (req, res, next) => Promise.resolve().then(() => fn(req)).then((data) => success(res, data, message, status)).catch(next);
 module.exports = {
+  mine: wrap((req) => service.myPayroll(restaurant(req), req.auth.sub), 'Your payroll information loaded.'),
   salaries: wrap((req) => service.listSalaries(restaurant(req), actor(req), req.query), 'Employee salary settings loaded.'),
   setSalary: wrap((req) => service.setSalary(restaurant(req), actor(req), req.params.userId, req.body || {}), 'Employee salary settings saved.'),
   generate: wrap((req) => service.generate(restaurant(req), actor(req), req.body || {}), 'Payroll generated.', 201),
