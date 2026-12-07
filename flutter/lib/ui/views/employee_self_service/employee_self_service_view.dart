@@ -167,7 +167,7 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                 )),
               ]))),
               const SizedBox(height: 12),
-              Text('My upcoming shifts', style: Theme.of(context).textTheme.titleLarge),
+              Text('My shifts (next 60 days)', style: Theme.of(context).textTheme.titleLarge),
               if (_shifts.isEmpty) const Text('No upcoming shifts found.'),
               ..._shifts.map((s) {
                 final b = s['branch'] as Map? ?? {};
