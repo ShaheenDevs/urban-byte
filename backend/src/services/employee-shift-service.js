@@ -112,4 +112,24 @@ async function cancel(restaurantId, actor, shiftId, ipAddress) {
     return shift;
   });
 }
-module.exports = { create, list, cancel };
+async function listMine(restaurantId, userId, query = {}) {
+  const today = new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const from = query.from || today;
+  const to = query.to || new Date(new Date(today + 'T00:00:00Z').getTime() + 60 * 86400000).toISOString().slice(0, 10);
+  if (!validDate(from) || !validDate(to) || from > to) throw fail('Use valid from/to dates in YYYY-MM-DD format.');
+  const [shifts, assignments] = await Promise.all([
+    EmployeeShift.findAll({
+      where: { restaurantId, userId, shiftDate: { [Op.between]: [from, to] } },
+      include: [{ model: Branch, as: 'branch', attributes: ['id', 'name', 'code'] }],
+      order: [['shiftDate', 'ASC'], ['startTime', 'ASC']], limit: 200,
+    }),
+    UserBranch.findAll({ where: { userId }, attributes: ['branchId'] }),
+  ]);
+  const branchIds = assignments.map((row) => row.branchId);
+  const branches = branchIds.length
+    ? await Branch.findAll({ where: { id: { [Op.in]: branchIds }, restaurantId, isActive: true }, attributes: ['id', 'name', 'code'], order: [['name', 'ASC']] })
+    : [];
+  return { shifts, branches };
+}
+
+module.exports = { create, list, listMine, cancel };
