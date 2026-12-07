@@ -1,0 +1,13 @@
+'use strict';
+const router = require('express').Router();
+const { authenticate } = require('../middleware/auth');
+const { requirePermission } = require('../middleware/require-permission');
+const controller = require('../controllers/payroll-controller');
+router.use(authenticate);
+router.get('/salaries', requirePermission('payroll.view'), controller.salaries);
+router.put('/employees/:userId/salary', requirePermission('payroll.manage'), controller.setSalary);
+router.post('/generate', requirePermission('payroll.manage'), controller.generate);
+router.get('/', requirePermission('payroll.view'), controller.list);
+router.post('/:payrollId/approve', requirePermission('payroll.approve'), controller.approve);
+router.post('/:payrollId/pay', requirePermission('payroll.pay'), controller.pay);
+module.exports = router;
