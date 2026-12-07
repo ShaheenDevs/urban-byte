@@ -14,6 +14,9 @@ test('MySQL migrations, seeded RBAC and Sequelize models are usable',{skip:!enab
   assert.equal(await Role.count(),5,'system roles should be seeded');
   assert.ok(await Permission.count()>=30,'system permissions should be seeded');
   assert.ok(models.KitchenTicket && models.KitchenTicketItem && models.Order,'Sequelize should load order and kitchen models');
+  assert.ok(models.EmployeeSalarySetting && models.PayrollRecord,'Sequelize should load employee payroll models');
+  assert.ok(await Permission.findOne({where:{permissionKey:'payroll.view'}}),'payroll permissions should be seeded');
+  assert.ok(await Permission.findOne({where:{permissionKey:'payroll.approve'}}),'payroll approval permission should be seeded');
   assert.ok(models.InventoryItem && models.BranchStock && models.StockMovement && models.Recipe && models.Purchase && models.PurchaseItem,'Sequelize should load inventory and purchase models');
   const orderColumns=await sequelize.getQueryInterface().describeTable('orders');
   assert.ok(orderColumns.grand_total,'orders.grand_total should exist');
