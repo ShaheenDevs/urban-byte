@@ -169,6 +169,40 @@ async function myPayroll(restaurantId, userId) {
   return { salary, records };
 }
 
+async function adjustDraft(restaurantId, actor, id, input = {}) {
+  return sequelize.transaction(async (transaction) => {
+    const record = await PayrollRecord.findOne({
+      where: { id: Number(id), restaurantId },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!record) throw fail('Payroll record not found.', 404, 'PAYROLL_NOT_FOUND');
+    assertBranch(actor, record.branchId);
+    if (record.status !== 'draft') throw fail('Only draft payroll can be adjusted.', 409, 'PAYROLL_STATUS_INVALID');
+
+    const deductions = money(input.deductions === undefined ? record.deductions : input.deductions, 'Deductions');
+    const advanceDeduction = money(input.advanceDeduction === undefined ? record.advanceDeduction : input.advanceDeduction, 'Advance deduction');
+    const gross = Number(record.baseAmount) + Number(record.allowanceAmount) + Number(record.overtimeAmount);
+    if (deductions + advanceDeduction > gross) throw fail('Total deductions cannot exceed gross salary.');
+
+    const before = {
+      deductions: Number(record.deductions),
+      advanceDeduction: Number(record.advanceDeduction),
+      netAmount: Number(record.netAmount),
+    };
+    record.deductions = deductions.toFixed(2);
+    record.advanceDeduction = advanceDeduction.toFixed(2);
+    record.netAmount = (gross - deductions - advanceDeduction).toFixed(2);
+    await record.save({ transaction });
+    await audit(transaction, restaurantId, actor.id, record, 'payroll.adjusted', {
+      before,
+      after: { deductions, advanceDeduction, netAmount: Number(record.netAmount) },
+      reason: input.reason ? String(input.reason).trim().slice(0, 250) : null,
+    });
+    return record;
+  });
+}
+
 async function decide(restaurantId, actor, id, action, input = {}) {
   return sequelize.transaction(async (transaction) => {
     const record = await PayrollRecord.findOne({ where: { id: Number(id), restaurantId }, transaction, lock: transaction.LOCK.UPDATE });
@@ -191,7 +225,7 @@ async function decide(restaurantId, actor, id, action, input = {}) {
   });
 }
 module.exports = {
-  setSalary, listSalaries, generate, listPayroll, myPayroll,
+  setSalary, listSalaries, generate, listPayroll, myPayroll, adjustDraft,
   approve: (restaurantId, actor, id) => decide(restaurantId, actor, id, 'approve'),
   markPaid: (restaurantId, actor, id, input) => decide(restaurantId, actor, id, 'pay', input),
 };
