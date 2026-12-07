@@ -17,6 +17,7 @@ import '../attendance_shifts/attendance_shift_view.dart';
 import '../stock_transfers/stock_transfer_view.dart';
 import '../owner_dashboard/consolidated_owner_dashboard_view.dart';
 import '../expenses/expenses_view.dart';
+import '../payroll/payroll_view.dart';
 import '../suppliers/suppliers_view.dart';
 import '../purchases/purchases_view.dart';
 import '../inventory/stock_control_view.dart';
@@ -139,6 +140,18 @@ class RoleDashboardPlaceholder extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ExpensesView()),
+                ),
+              ),
+            ),
+          if (permissions.contains('payroll.view') || permissions.contains('payroll.manage'))
+            Card(
+              child: ListTile(
+                leading: const CircleAvatar(child: Icon(Icons.account_balance_wallet_outlined)),
+                title: const Text('Employee Payroll'),
+                subtitle: const Text('Set salaries, generate monthly payroll, approve and record payments'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PayrollView()),
                 ),
               ),
             ),
@@ -401,6 +414,12 @@ List<_DashboardNavigationItem> _desktopNavigationItems(
           'Financial Reports',
           Icons.analytics_outlined,
           (_) => const FinancialReportsView(),
+        ),
+      if (permissions.contains('payroll.view') || permissions.contains('payroll.manage'))
+        _DashboardNavigationItem(
+          'Employee Payroll',
+          Icons.account_balance_wallet_outlined,
+          (_) => const PayrollView(),
         ),
       if (permissions.contains('staff.manage'))
         _DashboardNavigationItem(
