@@ -1,6 +1,7 @@
 'use strict';
 
 const { Op } = require('sequelize');
+const overtimeService = require('./attendance-overtime-service');
 const { AttendanceRecord, User, UserBranch, Role, Branch, AuditLog, EmployeeShift, EmployeeLeave, AttendancePolicy, sequelize } = require('../models');
 
 function fail(message, status = 400, code = 'ATTENDANCE_ERROR') {
@@ -49,6 +50,7 @@ async function checkOut(restaurantId, userId, input = {}, ipAddress) {
     record.checkOutAt = new Date();
     record.checkOutNote = input.note ? String(input.note).trim().slice(0, 250) : null;
     await record.save({ transaction });
+    await overtimeService.refreshDailyOvertime(transaction, restaurantId, record.branchId, userId, record.checkInAt);
     await audit(transaction, restaurantId, userId, record, 'attendance.checked_out', ipAddress);
     return record;
   });
@@ -81,6 +83,7 @@ async function createManual(restaurantId, actor, input = {}, ipAddress) {
       checkInNote: note || 'Manually entered by manager',
       checkOutNote: checkOutAt ? (note || 'Manually entered by manager') : null,
     }, { transaction });
+    if (checkOutAt) await overtimeService.refreshDailyOvertime(transaction, restaurantId, branchId, userId, checkInAt);
     await AuditLog.create({
       restaurantId, branchId, actorUserId: actor.id, entityType: 'attendance',
       entityId: String(record.id), action: 'attendance.manually_created',
