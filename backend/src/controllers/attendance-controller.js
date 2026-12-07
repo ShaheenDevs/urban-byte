@@ -2,6 +2,7 @@
 
 const service = require('../services/attendance-service');
 const policyService = require('../services/attendance-policy-service');
+const overtimeService = require('../services/attendance-overtime-service');
 const { success } = require('../utils/api-response');
 
 function restaurantId(req) {
@@ -10,6 +11,14 @@ function restaurantId(req) {
   return id;
 }
 module.exports = {
+  overtime(req, res, next) {
+    overtimeService.list(restaurantId(req), { id: req.auth.sub, roles: req.user?.roles || [], branchIds: req.user?.branchIds || [] }, req.query)
+      .then((data) => success(res, data, 'Employee overtime requests loaded.')).catch(next);
+  },
+  decideOvertime(req, res, next) {
+    overtimeService.decide(restaurantId(req), { id: req.auth.sub, roles: req.user?.roles || [], branchIds: req.user?.branchIds || [] }, req.params.overtimeId, req.body || {})
+      .then((data) => success(res, data, 'Overtime review saved.')).catch(next);
+  },
   myLeaves(req, res, next) {
     policyService.listLeaves(restaurantId(req), { id: req.auth.sub, roles: req.user?.roles || [], branchIds: req.user?.branchIds || [] }, { mine: 'true' })
       .then((data) => success(res, data, 'Your leave requests loaded.')).catch(next);
