@@ -56,7 +56,7 @@ class _EmployeeAttendanceAnalyticsViewState extends State<EmployeeAttendanceAnal
     try {
       await _attendance.decideOvertime(row['id'].toString(), decision);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Overtime ${decision}d.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(decision == 'approve' ? 'Overtime approved.' : 'Overtime rejected.')));
         await _load();
       }
     } catch (error) {
@@ -122,7 +122,7 @@ class _EmployeeAttendanceAnalyticsViewState extends State<EmployeeAttendanceAnal
             _Metric(label: 'Late arrivals', value: _number(totals['lateArrivals'])),
             _Metric(label: 'Late minutes', value: _number(totals['lateMinutes'])),
             _Metric(label: 'Worked hours', value: _number(totals['workedHours'], decimals: 2)),
-            _Metric(label: 'Overtime hours', value: _number(totals['overtimeHours'], decimals: 2)),
+            _Metric(label: 'Actual overtime hours', value: _number(totals['overtimeHours'], decimals: 2)),
           ]),
           const SizedBox(height: 20),
           Text('Employee-wise performance', style: Theme.of(context).textTheme.titleMedium),
@@ -178,7 +178,7 @@ class _EmployeeAttendanceAnalyticsViewState extends State<EmployeeAttendanceAnal
               ));
             }),
           const SizedBox(height: 8),
-          Text('Attendance % = (present days + approved paid leave) ÷ scheduled days. Overtime is the daily total above 8 hours across completed attendance records.', style: Theme.of(context).textTheme.bodySmall),
+          Text('Attendance % = (present days + approved paid leave) ÷ scheduled days. Actual overtime is the daily total above 8 hours across completed records; only approved overtime is paid.', style: Theme.of(context).textTheme.bodySmall),
           Text('Timezone: Pakistan (UTC+05:00).', style: Theme.of(context).textTheme.bodySmall),
         ],
       ]),
