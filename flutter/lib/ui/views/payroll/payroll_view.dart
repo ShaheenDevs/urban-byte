@@ -370,8 +370,14 @@ class _PayrollViewState extends State<PayrollView> {
     }
   }
 
+  double _sumAmount(String field) => _records.fold<double>(0, (sum, row) => sum + (double.tryParse(row[field]?.toString() ?? '') ?? 0));
+
   @override
   Widget build(BuildContext context) {
+    final grossCost = _sumAmount('baseAmount') + _sumAmount('allowanceAmount') + _sumAmount('overtimeAmount');
+    final netCost = _sumAmount('netAmount');
+    final overtimeCost = _sumAmount('overtimeAmount');
+    final deductionTotal = _sumAmount('deductions') + _sumAmount('advanceDeduction');
     return Scaffold(
       appBar: AppBar(
         title: const Text('Employee Payroll'),
@@ -417,6 +423,23 @@ class _PayrollViewState extends State<PayrollView> {
                       ),
                     ]),
                     const SizedBox(height: 18),
+                    Card(child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Payroll cost overview • $_monthKey', style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 10),
+                        Wrap(spacing: 12, runSpacing: 12, children: [
+                          _PayrollCostMetric(label: 'Gross payroll', value: 'PKR ${grossCost.toStringAsFixed(2)}'),
+                          _PayrollCostMetric(label: 'Overtime cost', value: 'PKR ${overtimeCost.toStringAsFixed(2)}'),
+                          _PayrollCostMetric(label: 'Deductions', value: 'PKR ${deductionTotal.toStringAsFixed(2)}'),
+                          _PayrollCostMetric(label: 'Net payable', value: 'PKR ${netCost.toStringAsFixed(2)}'),
+                          _PayrollCostMetric(label: 'Employees', value: _records.length.toString()),
+                        ]),
+                        const SizedBox(height: 6),
+                        Text('Totals are calculated from the selected branch and month. Overtime is included only after manager approval.', style: Theme.of(context).textTheme.bodySmall),
+                      ]),
+                    )),
+                    const SizedBox(height: 18),
                     Text('Salary settings (${_salaries.length})', style: Theme.of(context).textTheme.titleMedium),
                     ..._salaries.map((salary) {
                       final employee = salary['employee'] as Map? ?? {};
@@ -442,7 +465,8 @@ class _PayrollViewState extends State<PayrollView> {
                       return Card(
                         child: ListTile(
                           title: Text(employee['name']?.toString() ?? 'Employee'),
-                          subtitle: Text('Amount PKR ${advance['amount']} • Balance PKR ${advance['balance']} • Monthly PKR ${advance['monthlyDeduction']}\\n${advance['purpose']} • Starts ${advance['startMonth']}'),
+                          subtitle: Text('Amount PKR ${advance['amount']} • Balance PKR ${advance['balance']} • Monthly PKR ${advance['monthlyDeduction']}\
+${advance['purpose']} • Starts ${advance['startMonth']}'),
                           isThreeLine: true,
                           trailing: status == 'pending'
                               ? Wrap(children: [
@@ -492,4 +516,19 @@ class _PayrollViewState extends State<PayrollView> {
                 ),
     );
   }
+}
+
+
+class _PayrollCostMetric extends StatelessWidget {
+  const _PayrollCostMetric({required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 180,
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(value, style: Theme.of(context).textTheme.titleMedium),
+      Text(label, style: Theme.of(context).textTheme.bodySmall),
+    ]),
+  );
 }
