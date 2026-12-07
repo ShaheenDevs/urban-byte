@@ -1,5 +1,6 @@
 'use strict';
-module.exports = (sequelize, DataTypes) => sequelize.define('EmployeeSalarySetting', {
+module.exports = (sequelize, DataTypes) => {
+  const EmployeeSalarySetting = sequelize.define('EmployeeSalarySetting', {
   id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
   restaurantId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, field: 'restaurant_id' },
   userId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, field: 'user_id' },
@@ -10,3 +11,6 @@ module.exports = (sequelize, DataTypes) => sequelize.define('EmployeeSalarySetti
   effectiveFrom: { type: DataTypes.DATEONLY, allowNull: false, field: 'effective_from' },
   isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: 'is_active' },
 }, { tableName: 'employee_salary_settings', underscored: true });
+  EmployeeSalarySetting.associate = (models) => EmployeeSalarySetting.belongsTo(models.User, { foreignKey: 'userId', as: 'employee' });
+  return EmployeeSalarySetting;
+};
