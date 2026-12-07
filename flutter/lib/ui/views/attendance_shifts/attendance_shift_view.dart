@@ -23,7 +23,10 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Attendance & Shifts'),
-          actions: [IconButton(onPressed: model.isBusy ? null : model.reload, icon: const Icon(Icons.refresh))],
+          actions: [
+            IconButton(tooltip: 'Add manual attendance', onPressed: model.isBusy || model.branches.isEmpty || model.staff.isEmpty ? null : () => _addManualAttendance(context, model), icon: const Icon(Icons.playlist_add)),
+            IconButton(onPressed: model.isBusy ? null : model.reload, icon: const Icon(Icons.refresh)),
+          ],
           bottom: const TabBar(tabs: [
             Tab(icon: Icon(Icons.fingerprint), text: 'My Attendance'),
             Tab(icon: Icon(Icons.fact_check_outlined), text: 'Attendance'),
@@ -184,6 +187,105 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
           }),
       ]),
     );
+  }
+
+
+  Future<void> _addManualAttendance(BuildContext context, AttendanceShiftViewModel model) async {
+    final formKey = GlobalKey<FormState>();
+    final note = TextEditingController();
+    DateTime date = DateTime.now();
+    TimeOfDay start = const TimeOfDay(hour: 9, minute: 0);
+    TimeOfDay end = const TimeOfDay(hour: 17, minute: 0);
+    String? branchId = model.branchId ?? (model.branches.length == 1 ? model.branches.first.id : null);
+    String? employeeId;
+    bool includeCheckout = true;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Add manual attendance'),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Form(
+                key: formKey,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  DropdownButtonFormField<String>(
+                    value: branchId,
+                    decoration: const InputDecoration(labelText: 'Branch'),
+                    items: model.branches.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(),
+                    onChanged: (value) => setState(() { branchId = value; employeeId = null; }),
+                    validator: (value) => value == null ? 'Select a branch' : null,
+                  ),
+                  DropdownButtonFormField<String>(
+                    value: employeeId,
+                    decoration: const InputDecoration(labelText: 'Employee'),
+                    items: model.staff.where((s) => (s['branches'] as List? ?? const []).any((b) => '\${(b as Map)['id']}' == branchId)).map((s) => DropdownMenuItem(value: '\${s['id']}', child: Text(s['name']?.toString() ?? 'Employee'))).toList(),
+                    onChanged: (value) => setState(() => employeeId = value),
+                    validator: (value) => value == null ? 'Select an employee assigned to this branch' : null,
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Attendance date'),
+                    subtitle: Text('\${date.year}-\${date.month.toString().padLeft(2, '0')}-\${date.day.toString().padLeft(2, '0')}'),
+                    trailing: const Icon(Icons.calendar_today),
+                    onTap: () async {
+                      final picked = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)), initialDate: date);
+                      if (picked != null) setState(() => date = picked);
+                    },
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Check-in time'),
+                    subtitle: Text(start.format(context)),
+                    trailing: const Icon(Icons.schedule),
+                    onTap: () async {
+                      final picked = await showTimePicker(context: context, initialTime: start);
+                      if (picked != null) setState(() => start = picked);
+                    },
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Add check-out time'),
+                    value: includeCheckout,
+                    onChanged: (value) => setState(() => includeCheckout = value),
+                  ),
+                  if (includeCheckout)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Check-out time'),
+                      subtitle: Text(end.format(context)),
+                      trailing: const Icon(Icons.schedule),
+                      onTap: () async {
+                        final picked = await showTimePicker(context: context, initialTime: end);
+                        if (picked != null) setState(() => end = picked);
+                      },
+                    ),
+                  TextFormField(controller: note, maxLength: 250, decoration: const InputDecoration(labelText: 'Reason / note')),
+                ]),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              if (formKey.currentState?.validate() != true) return;
+              if (includeCheckout && (end.hour * 60 + end.minute) <= (start.hour * 60 + start.minute)) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Check-out must be later than check-in.')));
+                return;
+              }
+              Navigator.pop(dialogContext, true);
+            }, child: const Text('Save attendance')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true && branchId != null && employeeId != null) {
+      final checkIn = DateTime(date.year, date.month, date.day, start.hour, start.minute);
+      final checkOut = includeCheckout ? DateTime(date.year, date.month, date.day, end.hour, end.minute) : null;
+      await model.createManualAttendance(selectedBranch: branchId!, employeeId: employeeId!, checkInAt: checkIn, checkOutAt: checkOut, note: note.text);
+    }
+    note.dispose();
   }
 
   Future<void> _createShift(BuildContext context, AttendanceShiftViewModel model) async {
