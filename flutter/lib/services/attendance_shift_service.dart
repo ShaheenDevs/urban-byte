@@ -58,6 +58,15 @@ class AttendanceShiftService {
     return data is Map ? Map<String, dynamic>.from(data) : null;
   }
 
+  Future<List<Map<String, dynamic>>> myAttendanceHistory({String? from, String? to}) async {
+    final data = await _request('GET', '/attendance/me/history', query: {
+      if (from != null) 'from': from,
+      if (to != null) 'to': to,
+      'limit': '200',
+    });
+    return _rows(data);
+  }
+
   Future<List<Map<String, dynamic>>> attendanceHistory({
     String? branchId, String? from, String? to,
   }) async {
