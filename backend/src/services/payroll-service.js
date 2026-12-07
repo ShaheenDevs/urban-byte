@@ -43,10 +43,14 @@ async function setSalary(restaurantId, actor, userId, input = {}) {
   const monthlyAllowances = money(input.monthlyAllowances || 0, 'Monthly allowances');
   const overtimeHourlyRate = money(input.overtimeHourlyRate || 0, 'Overtime hourly rate');
   const effectiveFrom = input.effectiveFrom || new Date().toISOString().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) || Number.isNaN(Date.parse(effectiveFrom))) throw fail('effectiveFrom must use YYYY-MM-DD.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) || Number.isNaN(Date.parse(effectiveFrom)) || new Date(effectiveFrom).toISOString().slice(0, 10) !== effectiveFrom) throw fail('effectiveFrom must be a real YYYY-MM-DD date.');
   return sequelize.transaction(async (transaction) => {
     const employee = await User.findOne({ where: { id: employeeId, restaurantId, isActive: true }, transaction });
     if (!employee) throw fail('Active employee not found.', 404, 'STAFF_NOT_FOUND');
+    if (!(actor.roles || []).includes('admin')) {
+      const assignments = await UserBranch.findAll({ where: { userId: employeeId, branchId: { [Op.in]: (actor.branchIds || []).map(Number) } }, transaction, limit: 1 });
+      if (!assignments.length) throw fail('Employee is not assigned to one of your branches.', 403, 'BRANCH_FORBIDDEN');
+    }
     const [setting, created] = await EmployeeSalarySetting.findOrCreate({
       where: { restaurantId, userId: employeeId },
       defaults: { restaurantId, userId: employeeId, salaryType, baseSalary, monthlyAllowances, overtimeHourlyRate, effectiveFrom, isActive: true },
@@ -72,10 +76,15 @@ async function listSalaries(restaurantId, user, query = {}) {
     where, include: [{ model: User, as: 'employee', attributes: ['id', 'name', 'email', 'phone', 'isActive'] }],
     order: [['updatedAt', 'DESC']], limit: 200,
   });
-  if (!branchId) return settings;
-  const assignments = await UserBranch.findAll({ where: { branchId }, attributes: ['userId'] });
-  const ids = new Set(assignments.map((row) => String(row.userId)));
-  return settings.filter((row) => ids.has(String(row.userId)));
+  const assignments = await UserBranch.findAll({
+    where: branchId ? { branchId } : (user.roles || []).includes('admin') ? {} : { branchId: { [Op.in]: (user.branchIds || []).map(Number) } },
+    attributes: ['userId'],
+  });
+  if (!(user.roles || []).includes('admin') || branchId) {
+    const ids = new Set(assignments.map((row) => String(row.userId)));
+    return settings.filter((row) => ids.has(String(row.userId)));
+  }
+  return settings;
 }
 async function generate(restaurantId, actor, input = {}) {
   const branchId = Number(input.branchId);
