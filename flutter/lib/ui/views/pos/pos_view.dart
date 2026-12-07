@@ -509,6 +509,9 @@ class _PosViewState extends State<PosView> {
             () => _productSearchFocus.requestFocus(),
         const SingleActivator(LogicalKeyboardKey.escape):
             () => _productSearchFocus.unfocus(),
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): () {
+          if (!_loading && !_saving && _cart.isNotEmpty) _place();
+        },
       },
       child: Focus(
         autofocus: true,
@@ -819,7 +822,9 @@ class _PosViewState extends State<PosView> {
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18))
         ]),
         const SizedBox(height: 6),
-        FilledButton.icon(
+        Tooltip(
+          message: 'Keyboard shortcut: Ctrl+Enter',
+          child: FilledButton.icon(
             onPressed: _saving || _cart.isEmpty ? null : _place,
             icon: _saving
                 ? const SizedBox(
@@ -827,6 +832,7 @@ class _PosViewState extends State<PosView> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.point_of_sale),
-            label: Text(_saving ? 'Confirming order...' : 'Confirm order'))
+            label: Text(_saving ? 'Confirming order...' : 'Confirm order')),
+        )
       ]));
 }
