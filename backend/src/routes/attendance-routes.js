@@ -7,6 +7,7 @@ const controller = require('../controllers/attendance-controller');
 
 router.use(authenticate);
 router.get('/me', controller.current);
+router.get('/me/history', controller.myHistory);
 router.get('/leaves/me', controller.myLeaves);
 router.post('/leaves', controller.requestLeave);
 router.get('/leaves', requirePermission('staff.manage'), controller.leaves);
