@@ -200,7 +200,17 @@ async function myPayroll(restaurantId, userId) {
     order: [['periodMonth', 'DESC']],
     limit: 24,
   });
-  return { salary, records };
+  const advances = await EmployeeAdvance.findAll({
+    where: { restaurantId, userId },
+    include: [{ model: Branch, as: 'branch', attributes: ['id', 'name', 'code'] }],
+    order: [['createdAt', 'DESC']], limit: 100,
+  });
+  const repayments = await EmployeeAdvanceRepayment.findAll({
+    where: { restaurantId, userId },
+    include: [{ model: EmployeeAdvance, as: 'advance', attributes: ['id', 'amount', 'purpose'] }],
+    order: [['id', 'DESC']], limit: 100,
+  });
+  return { salary, records, advances, repayments };
 }
 
 async function createAdvance(restaurantId, actor, input = {}) {
