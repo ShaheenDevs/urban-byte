@@ -99,6 +99,25 @@ async function current(restaurantId, userId) {
     order: [['checkInAt', 'DESC']],
   });
 }
+async function listMine(restaurantId, userId, query = {}) {
+  const from = query.from || new Date(Date.now() + 5 * 60 * 60 * 1000 - 30 * 86400000).toISOString().slice(0, 10);
+  const to = query.to || new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const valid = (value) => {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    const date = new Date(value + 'T00:00:00Z');
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  };
+  if (!valid(from) || !valid(to) || from > to) throw fail('Use valid from/to dates in YYYY-MM-DD format.');
+  const start = new Date(from + 'T00:00:00+05:00');
+  const end = new Date(new Date(to + 'T00:00:00+05:00').getTime() + 86400000);
+  return AttendanceRecord.findAll({
+    where: { restaurantId, userId, checkInAt: { [Op.gte]: start, [Op.lt]: end } },
+    include: [{ model: Branch, as: 'branch', attributes: ['id', 'name', 'code'] }],
+    order: [['checkInAt', 'DESC']],
+    limit: Math.min(Math.max(Number(query.limit) || 100, 1), 200),
+  });
+}
+
 async function list(restaurantId, query = {}, actor = {}) {
   const where = { restaurantId };
   const isAdmin = (actor.roles || []).includes('admin');
@@ -126,4 +145,4 @@ async function list(restaurantId, query = {}, actor = {}) {
     ], order: [['checkInAt', 'DESC']], limit: Math.min(Math.max(Number(query.limit) || 100, 1), 500),
   });
 }
-module.exports = { checkIn, checkOut, createManual, current, list };
+module.exports = { checkIn, checkOut, createManual, current, list, listMine };
