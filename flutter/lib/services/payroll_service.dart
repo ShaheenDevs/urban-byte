@@ -28,6 +28,9 @@ class PayrollService {
     return decoded['data'];
   }
   List<Map<String, dynamic>> _rows(dynamic value) => value is List ? value.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : [];
+  Future<Map<String, dynamic>> myPayroll() async =>
+      Map<String, dynamic>.from(await _request('GET', '/payroll/me') as Map);
+
   Future<List<Map<String, dynamic>>> salaries({String? branchId}) async {
     final query = branchId == null ? '' : '?branchId=$branchId';
     return _rows(await _request('GET', '/payroll/salaries$query'));
