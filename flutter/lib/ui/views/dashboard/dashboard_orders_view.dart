@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../app/app.locator.dart';
 import '../../../services/operations_service.dart';
+import '../../../services/payment_service.dart';
 import '../../../services/printing_service.dart';
 
 class DashboardOrdersView extends StatefulWidget {
@@ -30,6 +31,7 @@ class DashboardOrdersView extends StatefulWidget {
 
 class _DashboardOrdersViewState extends State<DashboardOrdersView> {
   final _api = locator<OperationsService>();
+  final _payments = PaymentService();
   List<Map<String, dynamic>> _orders = [];
   bool _loading = true;
   String? _error;
@@ -170,6 +172,9 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
         .map((payment) => Map<String, dynamic>.from(payment as Map))
         .toList();
     final orderId = order['id']?.toString() ?? '';
+    final total = double.tryParse('${order['grandTotal'] ?? 0}') ?? 0;
+    final paid = _paidAmount(order);
+    final due = (total - paid).clamp(0, total).toDouble();
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -242,6 +247,15 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
           ),
         ),
         actions: [
+          if (due > 0.009)
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _recordPayment(order);
+              },
+              icon: const Icon(Icons.add_card_outlined),
+              label: const Text('Record payment'),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Close'),
@@ -266,6 +280,120 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _recordPayment(Map<String, dynamic> order) async {
+    final orderId = order['id']?.toString();
+    if (orderId == null || orderId.isEmpty) return;
+    final total = double.tryParse('\${order['grandTotal'] ?? 0}') ?? 0;
+    final due = (total - _paidAmount(order)).clamp(0, total).toDouble();
+    if (due <= 0) {
+      _message('This order is already fully paid.');
+      return;
+    }
+    final amount = TextEditingController(text: due.toStringAsFixed(2));
+    final reference = TextEditingController();
+    var method = 'cash';
+    var saving = false;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Receive payment · \${order['orderNumber'] ?? orderId}'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Remaining due: \${_money(due)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: amount,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Amount received (PKR)'),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: method,
+                  decoration: const InputDecoration(labelText: 'Payment method'),
+                  items: const [
+                    DropdownMenuItem(value: 'cash', child: Text('Cash')),
+                    DropdownMenuItem(value: 'easypaisa', child: Text('Easypaisa')),
+                    DropdownMenuItem(value: 'jazzcash', child: Text('JazzCash')),
+                    DropdownMenuItem(value: 'card', child: Text('Card')),
+                    DropdownMenuItem(value: 'bank_transfer', child: Text('Bank transfer')),
+                  ],
+                  onChanged: saving
+                      ? null
+                      : (value) => setDialogState(() => method = value ?? 'cash'),
+                ),
+                if (method != 'cash')
+                  TextField(
+                    controller: reference,
+                    decoration: const InputDecoration(
+                      labelText: 'Transaction reference (optional)',
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton.icon(
+              onPressed: saving ? null : () async {
+                final received = double.tryParse(amount.text.trim());
+                if (received == null || received <= 0 || received > due) {
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    const SnackBar(content: Text('Enter an amount greater than zero and no more than the remaining due.')),
+                  );
+                  return;
+                }
+                setDialogState(() => saving = true);
+                try {
+                  final payment = await _payments.record(
+                    orderId: orderId,
+                    amount: received,
+                    method: method,
+                    reference: reference.text,
+                    markReceived: true,
+                  );
+                  final verified = payment['status'] == 'verified';
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  if (!mounted) return;
+                  await _load();
+                  if (mounted) _message(verified
+                    ? 'Payment received and verified.'
+                    : 'Payment recorded as pending verification.');
+                } catch (error) {
+                  if (dialogContext.mounted) {
+                    setDialogState(() => saving = false);
+                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                      SnackBar(content: Text(error.toString())),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.check),
+              label: saving ? const Text('Saving...') : const Text('Save payment'),
+            ),
+          ],
+        ),
+      ),
+    );
+    amount.dispose();
+    reference.dispose();
+  }
+
+  void _message(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
     );
   }
 
