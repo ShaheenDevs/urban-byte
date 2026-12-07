@@ -138,6 +138,102 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
     if (mounted) setState(() => _loading = false);
   }
 
+  double _paidAmount(Map<String, dynamic> order) {
+    final payments = order['payments'] as List? ?? [];
+    return payments
+        .where((payment) => payment['status'] == 'verified')
+        .fold<double>(
+          0,
+          (sum, payment) =>
+              sum + (double.tryParse('${payment['amount'] ?? 0}') ?? 0),
+        );
+  }
+
+  String _itemsSummary(Map<String, dynamic> order) {
+    final items = order['items'] as List? ?? [];
+    return items
+        .map((item) => '${item['quantity']} × ${item['productName']}')
+        .join(', ');
+  }
+
+  Widget _mobileOrderList() => ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: _orders.length,
+        itemBuilder: (context, index) {
+          final order = _orders[index];
+          final total =
+              double.tryParse('${order['grandTotal'] ?? 0}') ?? 0;
+          final paid = _paidAmount(order);
+          final due = (total - paid).clamp(0, total).toDouble();
+          return Card(
+            child: ListTile(
+              title: Text(
+                '${order['orderNumber'] ?? 'Order'} • PKR ${total.toStringAsFixed(2)}',
+              ),
+              subtitle: Text(
+                '${order['orderType']} • ${order['status']} • ${order['paymentStatus']}\n'
+                'Paid: PKR ${paid.toStringAsFixed(2)} • Due: PKR ${due.toStringAsFixed(2)}\n'
+                '${_itemsSummary(order)}',
+              ),
+              isThreeLine: true,
+              trailing: const Icon(Icons.receipt_long_outlined),
+            ),
+          );
+        },
+      );
+
+  Widget _desktopOrderTable() => Scrollbar(
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              columnSpacing: 28,
+              headingRowHeight: 52,
+              dataRowMinHeight: 60,
+              dataRowMaxHeight: 88,
+              columns: const [
+                DataColumn(label: Text('Order')),
+                DataColumn(label: Text('Type')),
+                DataColumn(label: Text('Status')),
+                DataColumn(label: Text('Payment')),
+                DataColumn(label: Text('Total'), numeric: true),
+                DataColumn(label: Text('Paid'), numeric: true),
+                DataColumn(label: Text('Due'), numeric: true),
+                DataColumn(label: Text('Items')),
+              ],
+              rows: _orders.map((order) {
+                final total =
+                    double.tryParse('${order['grandTotal'] ?? 0}') ?? 0;
+                final paid = _paidAmount(order);
+                final due = (total - paid).clamp(0, total).toDouble();
+                return DataRow(cells: [
+                  DataCell(Text('${order['orderNumber'] ?? 'Order'}')),
+                  DataCell(Text('${order['orderType'] ?? '-'}')),
+                  DataCell(Text('${order['status'] ?? '-'}')),
+                  DataCell(Text('${order['paymentStatus'] ?? '-'}')),
+                  DataCell(Text('PKR ${total.toStringAsFixed(2)}')),
+                  DataCell(Text('PKR ${paid.toStringAsFixed(2)}')),
+                  DataCell(Text('PKR ${due.toStringAsFixed(2)}')),
+                  DataCell(
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 280),
+                      child: Text(
+                        _itemsSummary(order),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ]);
+              }).toList(),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.title), actions: [
@@ -195,54 +291,31 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
           ),
           const Divider(height: 1),
           Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _error != null
-                      ? Center(
-                          child: Padding(
-                              padding: const EdgeInsets.all(20),
-                              child:
-                                  Text(_error!, textAlign: TextAlign.center)))
-                      : _orders.isEmpty
-                          ? const Center(
-                              child:
-                                  Text('No orders found for this date range.'))
-                          : RefreshIndicator(
-                              onRefresh: _load,
-                              child: ListView.builder(
-                                padding: const EdgeInsets.all(12),
-                                itemCount: _orders.length,
-                                itemBuilder: (context, index) {
-                                  final order = _orders[index];
-                                  final total = double.tryParse(
-                                          '${order['grandTotal'] ?? 0}') ??
-                                      0;
-                                  final payments =
-                                      (order['payments'] as List? ?? []);
-                                  final paid = payments
-                                      .where((p) => p['status'] == 'verified')
-                                      .fold<double>(
-                                          0,
-                                          (sum, p) =>
-                                              sum +
-                                              (double.tryParse(
-                                                      '${p['amount'] ?? 0}') ??
-                                                  0));
-                                  final due =
-                                      (total - paid).clamp(0, total).toDouble();
-                                  final items = (order['items'] as List? ?? []);
-                                  return Card(
-                                      child: ListTile(
-                                    title: Text(
-                                        '${order['orderNumber'] ?? 'Order'} • PKR ${total.toStringAsFixed(2)}'),
-                                    subtitle: Text(
-                                        '${order['orderType']} • ${order['status']} • ${order['paymentStatus']}\nPaid: PKR ${paid.toStringAsFixed(2)} • Due: PKR ${due.toStringAsFixed(2)}\n${items.map((i) => '${i['quantity']} × ${i['productName']}').join(', ')}'),
-                                    isThreeLine: true,
-                                    trailing:
-                                        const Icon(Icons.receipt_long_outlined),
-                                  ));
-                                },
-                              ))),
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Text(_error!, textAlign: TextAlign.center),
+                        ),
+                      )
+                    : _orders.isEmpty
+                        ? const Center(
+                            child: Text('No orders found for this date range.'),
+                          )
+                        : LayoutBuilder(
+                            builder: (context, constraints) {
+                              final desktop = constraints.maxWidth >= 900;
+                              return RefreshIndicator(
+                                onRefresh: _load,
+                                child: desktop
+                                    ? _desktopOrderTable()
+                                    : _mobileOrderList(),
+                              );
+                            },
+                          ),
+          ),
         ]),
       );
 }
