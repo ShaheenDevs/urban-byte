@@ -1,7 +1,7 @@
 'use strict';
 
 const { Op } = require('sequelize');
-const { EmployeeSalarySetting, PayrollRecord, EmployeeAdvance, EmployeeAdvanceRepayment, AttendanceRecord, EmployeeShift, EmployeeLeave, AttendancePolicy, User, UserBranch, Branch, AuditLog, sequelize } = require('../models');
+const { EmployeeSalarySetting, PayrollRecord, EmployeeAdvance, EmployeeAdvanceRepayment, AttendanceRecord, EmployeeShift, EmployeeLeave, AttendancePolicy, EmployeeOvertime, User, UserBranch, Branch, AuditLog, sequelize } = require('../models');
 const { summarizePayrollAttendance } = require('./attendance-policy-service');
 
 function fail(message, status = 400, code = 'PAYROLL_ERROR') {
@@ -132,7 +132,11 @@ async function generate(restaurantId, actor, input = {}) {
       return date.toISOString().slice(0, 10);
     })).size;
     const workedHours = attendance.reduce((sum, row) => sum + (row.checkOutAt ? Math.max(0, (new Date(row.checkOutAt) - new Date(row.checkInAt)) / 3600000) : 0), 0);
-    const overtimeHours = attendance.reduce((sum, row) => sum + (row.checkOutAt ? Math.max(0, ((new Date(row.checkOutAt) - new Date(row.checkInAt)) / 3600000) - 8) : 0), 0);
+    const approvedOvertime = await EmployeeOvertime.findAll({
+      where: { restaurantId, branchId, userId: employee.id, workDate: { [Op.between]: [effectiveDate, monthEndDate] }, status: 'approved' },
+      attributes: ['overtimeMinutes'],
+    });
+    const overtimeHours = approvedOvertime.reduce((sum, row) => sum + Number(row.overtimeMinutes), 0) / 60;
     const baseSalary = Number(setting.baseSalary);
     const monthlyAllowances = Number(setting.monthlyAllowances);
     const hasRoster = attendanceSummary.scheduledDays > 0;
