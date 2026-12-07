@@ -1,7 +1,8 @@
 'use strict';
 
 const { Op } = require('sequelize');
-const { EmployeeSalarySetting, PayrollRecord, EmployeeAdvance, EmployeeAdvanceRepayment, AttendanceRecord, User, UserBranch, Branch, AuditLog, sequelize } = require('../models');
+const { EmployeeSalarySetting, PayrollRecord, EmployeeAdvance, EmployeeAdvanceRepayment, AttendanceRecord, EmployeeShift, EmployeeLeave, AttendancePolicy, User, UserBranch, Branch, AuditLog, sequelize } = require('../models');
+const { summarizePayrollAttendance } = require('./attendance-policy-service');
 
 function fail(message, status = 400, code = 'PAYROLL_ERROR') {
   return Object.assign(new Error(message), { statusCode: status, code });
@@ -91,7 +92,6 @@ async function generate(restaurantId, actor, input = {}) {
   if (!Number.isSafeInteger(branchId) || branchId < 1) throw fail('Valid branchId required.');
   assertBranch(actor, branchId);
   const { days, start, end } = monthRange(input.periodMonth);
-  const deductions = 0;
   const branch = await Branch.findOne({ where: { id: branchId, restaurantId, isActive: true } });
   if (!branch) throw fail('Branch not found or inactive.', 404, 'BRANCH_NOT_FOUND');
   const assignments = await UserBranch.findAll({ where: { branchId }, attributes: ['userId'] });
@@ -108,9 +108,25 @@ async function generate(restaurantId, actor, input = {}) {
       ? null
       : new Date(Math.max(start.getTime(), new Date(setting.effectiveFrom + 'T00:00:00+05:00').getTime()));
     if (!effectiveStart || effectiveStart >= end) continue;
+    const effectiveDate = effectiveStart.toISOString().slice(0, 10);
+    const monthStartDate = input.periodMonth + '-01';
+    const monthEndDate = new Date(Date.UTC(Number(input.periodMonth.slice(0, 4)), Number(input.periodMonth.slice(5, 7)), 0)).toISOString().slice(0, 10);
     const attendance = await AttendanceRecord.findAll({
       where: { restaurantId, branchId, userId: employee.id, checkInAt: { [Op.gte]: effectiveStart, [Op.lt]: end }, checkOutAt: { [Op.ne]: null } },
       attributes: ['checkInAt', 'checkOutAt'],
+    });
+    const shifts = await EmployeeShift.findAll({
+      where: { restaurantId, branchId, userId: employee.id, status: 'scheduled', shiftDate: { [Op.between]: [effectiveDate, monthEndDate] } },
+      attributes: ['shiftDate', 'startTime', 'status'],
+      order: [['shiftDate', 'ASC'], ['startTime', 'ASC']],
+    });
+    const leaves = await EmployeeLeave.findAll({
+      where: { restaurantId, branchId, userId: employee.id, status: 'approved', startDate: { [Op.lte]: monthEndDate }, endDate: { [Op.gte]: effectiveDate } },
+      attributes: ['startDate', 'endDate', 'leaveType'],
+    });
+    const policy = await AttendancePolicy.findOne({ where: { restaurantId, branchId } });
+    const attendanceSummary = summarizePayrollAttendance({
+      shifts, attendance, leaves, policy, monthStart: effectiveDate, monthEnd: monthEndDate,
     });
     const presentDays = new Set(attendance.map((row) => {
       const date = new Date(new Date(row.checkInAt).getTime() + 5 * 60 * 60 * 1000);
@@ -120,10 +136,20 @@ async function generate(restaurantId, actor, input = {}) {
     const overtimeHours = attendance.reduce((sum, row) => sum + Math.max(0, ((new Date(row.checkOutAt) - new Date(row.checkInAt)) / 3600000) - 8), 0);
     const baseSalary = Number(setting.baseSalary);
     const monthlyAllowances = Number(setting.monthlyAllowances);
-    const divisor = setting.salaryType === 'monthly' ? days : 1;
-    const baseAmount = setting.salaryType === 'hourly' ? baseSalary * workedHours : setting.salaryType === 'daily' ? baseSalary * presentDays : (baseSalary / divisor) * presentDays;
-    const allowanceAmount = (monthlyAllowances / days) * presentDays;
+    const hasRoster = attendanceSummary.scheduledDays > 0;
+    const absenceDeduction = hasRoster && policy?.deductAbsence !== false
+      ? (baseSalary / days) * attendanceSummary.absentDays : 0;
+    const payableScheduledDays = Math.max(0, attendanceSummary.scheduledDays - (policy?.deductAbsence === false ? 0 : attendanceSummary.absentDays));
+    const baseAmount = setting.salaryType === 'hourly'
+      ? baseSalary * workedHours
+      : setting.salaryType === 'daily'
+        ? baseSalary * (hasRoster ? presentDays + attendanceSummary.paidLeaveDays : presentDays)
+        : hasRoster ? Math.max(0, baseSalary - absenceDeduction) : (baseSalary / days) * presentDays;
+    const allowanceAmount = hasRoster
+      ? policy?.deductAbsence === false ? monthlyAllowances : (monthlyAllowances / days) * Math.max(0, days - attendanceSummary.absentDays)
+      : (monthlyAllowances / days) * presentDays;
     const overtimeAmount = overtimeHours * Number(setting.overtimeHourlyRate);
+    const deductions = attendanceSummary.lateDeduction;
     const eligibleAdvances = await EmployeeAdvance.findAll({
       where: {
         restaurantId, branchId, userId: employee.id, status: 'approved',
@@ -137,7 +163,9 @@ async function generate(restaurantId, actor, input = {}) {
     if (deductions + advanceDeduction > gross) throw fail('Deductions cannot exceed gross salary for ' + employee.name + '.');
     const record = await PayrollRecord.create({
       restaurantId, branchId, userId: employee.id, periodMonth: input.periodMonth,
-      presentDays, workedHours: workedHours.toFixed(2), overtimeHours: overtimeHours.toFixed(2),
+      presentDays, scheduledDays: attendanceSummary.scheduledDays, absentDays: attendanceSummary.absentDays,
+      paidLeaveDays: attendanceSummary.paidLeaveDays, unpaidLeaveDays: attendanceSummary.unpaidLeaveDays,
+      lateMinutes: attendanceSummary.lateMinutes, workedHours: workedHours.toFixed(2), overtimeHours: overtimeHours.toFixed(2),
       baseAmount: baseAmount.toFixed(2), allowanceAmount: allowanceAmount.toFixed(2),
       overtimeAmount: overtimeAmount.toFixed(2), deductions: deductions.toFixed(2),
       advanceDeduction: advanceDeduction.toFixed(2), netAmount: (gross - deductions - advanceDeduction).toFixed(2), status: 'draft',
