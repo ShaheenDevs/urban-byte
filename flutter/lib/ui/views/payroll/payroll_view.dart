@@ -432,7 +432,7 @@ class _PayrollViewState extends State<PayrollView> {
                           _PayrollCostMetric(label: 'Gross payroll', value: 'PKR ${grossCost.toStringAsFixed(2)}'),
                           _PayrollCostMetric(label: 'Overtime cost', value: 'PKR ${overtimeCost.toStringAsFixed(2)}'),
                           _PayrollCostMetric(label: 'Deductions', value: 'PKR ${deductionTotal.toStringAsFixed(2)}'),
-                          _PayrollCostMetric(label: 'Net payable', value: 'PKR ${netCost.toStringAsFixed(2)}'),
+                          _PayrollCostMetric(label: 'Net payroll', value: 'PKR ${netCost.toStringAsFixed(2)}'),
                           _PayrollCostMetric(label: 'Employees', value: _records.length.toString()),
                         ]),
                         const SizedBox(height: 6),
