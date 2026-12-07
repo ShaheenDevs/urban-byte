@@ -126,6 +126,60 @@ class AttendanceShiftService {
     await _request('PATCH', '/employee-shifts/$id/cancel');
   }
 
+
+  Future<Map<String, dynamic>> attendancePolicy(String branchId) async {
+    final data = await _request('GET', '/attendance/policy', query: {'branchId': branchId});
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  Future<Map<String, dynamic>> saveAttendancePolicy({
+    required String branchId,
+    required int lateGraceMinutes,
+    required double lateDeductionPerMinute,
+    required bool deductAbsence,
+  }) async {
+    final data = await _request('PUT', '/attendance/policy', body: {
+      'branchId': int.parse(branchId),
+      'lateGraceMinutes': lateGraceMinutes,
+      'lateDeductionPerMinute': lateDeductionPerMinute,
+      'deductAbsence': deductAbsence,
+    });
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> leaveRequests({String? branchId, String? status}) async {
+    final data = await _request('GET', '/attendance/leaves', query: {
+      if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
+      if (status != null && status.isNotEmpty) 'status': status,
+    });
+    return _rows(data);
+  }
+
+  Future<List<Map<String, dynamic>>> myLeaveRequests() async {
+    return _rows(await _request('GET', '/attendance/leaves/me'));
+  }
+
+  Future<Map<String, dynamic>> requestLeave({
+    required String branchId,
+    required String startDate,
+    required String endDate,
+    required String leaveType,
+    required String reason,
+  }) async {
+    final data = await _request('POST', '/attendance/leaves', body: {
+      'branchId': int.parse(branchId),
+      'startDate': startDate,
+      'endDate': endDate,
+      'leaveType': leaveType,
+      'reason': reason,
+    });
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  Future<void> decideLeave(String id, String decision) async {
+    await _request('PATCH', '/attendance/leaves/$id/decision', body: {'decision': decision});
+  }
+
   List<Map<String, dynamic>> _rows(dynamic data) {
     if (data is! List) return [];
     return data.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
