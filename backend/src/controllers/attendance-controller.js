@@ -42,6 +42,10 @@ module.exports = {
     service.checkOut(restaurantId(req), req.auth.sub, req.body || {}, req.ip)
       .then((data) => success(res, data, 'Attendance check-out recorded.')).catch(next);
   },
+  analytics(req, res, next) {
+    service.analytics(restaurantId(req), { id: req.auth.sub, roles: req.user?.roles || [], branchIds: req.user?.branchIds || [] }, req.query)
+      .then((data) => success(res, data, 'Employee attendance analytics loaded.')).catch(next);
+  },
   myHistory(req, res, next) {
     service.listMine(restaurantId(req), req.auth.sub, req.query)
       .then((data) => success(res, data, 'Your attendance history loaded.')).catch(next);
