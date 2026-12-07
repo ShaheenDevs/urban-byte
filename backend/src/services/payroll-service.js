@@ -82,8 +82,8 @@ async function generate(restaurantId, actor, input = {}) {
   if (!Number.isSafeInteger(branchId) || branchId < 1) throw fail('Valid branchId required.');
   assertBranch(actor, branchId);
   const { days, start, end } = monthRange(input.periodMonth);
-  const deductions = money(input.deductions || 0, 'Deductions');
-  const advanceDeduction = money(input.advanceDeduction || 0, 'Advance deduction');
+  const deductions = 0;
+  const advanceDeduction = 0;
   const branch = await Branch.findOne({ where: { id: branchId, restaurantId, isActive: true } });
   if (!branch) throw fail('Branch not found or inactive.', 404, 'BRANCH_NOT_FOUND');
   const assignments = await UserBranch.findAll({ where: { branchId }, attributes: ['userId'] });
