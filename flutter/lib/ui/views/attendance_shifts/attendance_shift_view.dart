@@ -220,14 +220,14 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                   DropdownButtonFormField<String>(
                     value: employeeId,
                     decoration: const InputDecoration(labelText: 'Employee'),
-                    items: model.staff.where((s) => (s['branches'] as List? ?? const []).any((b) => '\${(b as Map)['id']}' == branchId)).map((s) => DropdownMenuItem(value: '\${s['id']}', child: Text(s['name']?.toString() ?? 'Employee'))).toList(),
+                    items: model.staff.where((s) => (s['branches'] as List? ?? const []).any((b) => (b as Map)['id'].toString() == branchId)).map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text(s['name']?.toString() ?? 'Employee'))).toList(),
                     onChanged: (value) => setState(() => employeeId = value),
                     validator: (value) => value == null ? 'Select an employee assigned to this branch' : null,
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Attendance date'),
-                    subtitle: Text('\${date.year}-\${date.month.toString().padLeft(2, '0')}-\${date.day.toString().padLeft(2, '0')}'),
+                    subtitle: Text('${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}'),
                     trailing: const Icon(Icons.calendar_today),
                     onTap: () async {
                       final picked = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)), initialDate: date);
