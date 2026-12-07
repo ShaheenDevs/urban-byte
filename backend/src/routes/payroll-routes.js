@@ -4,6 +4,7 @@ const { authenticate } = require('../middleware/auth');
 const { requirePermission } = require('../middleware/require-permission');
 const controller = require('../controllers/payroll-controller');
 router.use(authenticate);
+router.get('/me', controller.mine);
 router.get('/salaries', requirePermission('payroll.view'), controller.salaries);
 router.put('/employees/:userId/salary', requirePermission('payroll.manage'), controller.setSalary);
 router.post('/generate', requirePermission('payroll.manage'), controller.generate);
