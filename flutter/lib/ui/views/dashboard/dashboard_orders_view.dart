@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../app/app.locator.dart';
 import '../../../services/operations_service.dart';
+import '../../../services/printing_service.dart';
 
 class DashboardOrdersView extends StatefulWidget {
   const DashboardOrdersView({
@@ -156,6 +157,129 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
         .join(', ');
   }
 
+  String _money(dynamic value) {
+    final amount = double.tryParse('${value ?? 0}') ?? 0;
+    return 'PKR ${amount.toStringAsFixed(2)}';
+  }
+
+  Future<void> _showOrderDetails(Map<String, dynamic> order) async {
+    final items = (order['items'] as List? ?? [])
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+    final payments = (order['payments'] as List? ?? [])
+        .map((payment) => Map<String, dynamic>.from(payment as Map))
+        .toList();
+    final orderId = order['id']?.toString() ?? '';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Order ${order['orderNumber'] ?? orderId}'),
+        content: SizedBox(
+          width: 620,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  Chip(label: Text('${order['orderType'] ?? 'Order'}')),
+                  Chip(label: Text('${order['status'] ?? 'Unknown'}')),
+                  Chip(label: Text('${order['paymentStatus'] ?? 'Unpaid'}')),
+                ]),
+                const Divider(),
+                Text('Customer', style: Theme.of(context).textTheme.titleSmall),
+                Text('Name: ${order['customerName'] ?? '-'}'),
+                Text('Phone: ${order['customerPhone'] ?? '-'}'),
+                Text('Table: ${order['tableLabel'] ?? '-'}'),
+                if ((order['deliveryAddress'] ?? '').toString().isNotEmpty)
+                  Text('Delivery: ${order['deliveryAddress']}'),
+                const SizedBox(height: 12),
+                Text('Items', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 6),
+                ...items.map((item) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                      child: Text('${item['quantity'] ?? 0} × ${item['productName'] ?? 'Item'}'
+                        '${(item['variantName'] ?? '').toString().isEmpty ? '' : ' • ${item['variantName']}'}'),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(_money(item['lineTotal'] ?? item['total'])),
+                  ]),
+                )),
+                const Divider(),
+                _detailAmountRow('Subtotal', order['subtotal']),
+                _detailAmountRow('Discount', order['discountAmount']),
+                _detailAmountRow('Tax', order['taxAmount']),
+                _detailAmountRow('Service charge', order['serviceChargeAmount']),
+                _detailAmountRow('Delivery charges', order['deliveryCharge']),
+                const Divider(),
+                _detailAmountRow('Grand total', order['grandTotal'], strong: true),
+                _detailAmountRow('Verified paid', _paidAmount(order)),
+                _detailAmountRow(
+                  'Remaining due',
+                  ((double.tryParse('${order['grandTotal'] ?? 0}') ?? 0) -
+                    _paidAmount(order)).clamp(0, double.tryParse('${order['grandTotal'] ?? 0}') ?? 0),
+                  strong: true,
+                ),
+                if (payments.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text('Payment history', style: Theme.of(context).textTheme.titleSmall),
+                  ...payments.map((payment) => ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('${payment['method'] ?? 'Payment'} • ${_money(payment['amount'])}'),
+                    subtitle: Text([
+                      payment['status'] ?? 'unknown',
+                      if ((payment['reference'] ?? '').toString().isNotEmpty)
+                        'Ref: ${payment['reference']}',
+                    ].join(' • ')),
+                    trailing: const Icon(Icons.payments_outlined, size: 18),
+                  )),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+          FilledButton.icon(
+            onPressed: orderId.isEmpty ? null : () async {
+              try {
+                await PrintingService().enqueueReceipt(orderId);
+                if (!dialogContext.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Receipt added to the printer queue.')),
+                );
+              } catch (e) {
+                if (!dialogContext.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Could not queue receipt: $e')),
+                );
+              }
+            },
+            icon: const Icon(Icons.print_outlined),
+            label: const Text('Print receipt'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailAmountRow(String label, dynamic value, {bool strong = false}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          Expanded(child: Text(label, style: strong
+            ? const TextStyle(fontWeight: FontWeight.bold) : null)),
+          Text(_money(value), style: strong
+            ? const TextStyle(fontWeight: FontWeight.bold) : null),
+        ]),
+      );
+
   Widget _mobileOrderList() => ListView.builder(
         padding: const EdgeInsets.all(12),
         itemCount: _orders.length,
@@ -177,6 +301,7 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
               ),
               isThreeLine: true,
               trailing: const Icon(Icons.receipt_long_outlined),
+              onTap: () => _showOrderDetails(order),
             ),
           );
         },
@@ -209,7 +334,9 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
                     double.tryParse('${order['grandTotal'] ?? 0}') ?? 0;
                 final paid = _paidAmount(order);
                 final due = (total - paid).clamp(0, total).toDouble();
-                return DataRow(cells: [
+                return DataRow(
+                  onSelectChanged: (_) => _showOrderDetails(order),
+                  cells: [
                   DataCell(Text('${order['orderNumber'] ?? 'Order'}')),
                   DataCell(Text('${order['orderType'] ?? '-'}')),
                   DataCell(Text('${order['status'] ?? '-'}')),
