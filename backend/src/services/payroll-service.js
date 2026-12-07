@@ -21,8 +21,8 @@ function monthRange(month) {
   const days = new Date(Date.UTC(year, m, 0)).getUTCDate();
   return {
     days,
-    start: new Date(year, m - 1, 1, 0, 0, 0, 0),
-    end: new Date(year, m, 1, 0, 0, 0, 0),
+    start: new Date(`${month}-01T00:00:00+05:00`),
+    end: new Date(m === 12 ? `${year + 1}-01-01T00:00:00+05:00` : `${year}-${String(m + 1).padStart(2, '0')}-01T00:00:00+05:00`),
   };
 }
 async function audit(transaction, restaurantId, actorId, record, action, metadata = {}) {
