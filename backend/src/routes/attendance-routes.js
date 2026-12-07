@@ -10,5 +10,6 @@ router.get('/me', controller.current);
 router.post('/check-in', controller.checkIn);
 router.post('/check-out', controller.checkOut);
 router.get('/', requirePermission('staff.manage'), controller.list);
+router.post('/manual', requirePermission('staff.manage'), controller.createManual);
 
 module.exports = router;
