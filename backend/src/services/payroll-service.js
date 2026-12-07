@@ -92,7 +92,6 @@ async function generate(restaurantId, actor, input = {}) {
   assertBranch(actor, branchId);
   const { days, start, end } = monthRange(input.periodMonth);
   const deductions = 0;
-  const advanceDeduction = 0;
   const branch = await Branch.findOne({ where: { id: branchId, restaurantId, isActive: true } });
   if (!branch) throw fail('Branch not found or inactive.', 404, 'BRANCH_NOT_FOUND');
   const assignments = await UserBranch.findAll({ where: { branchId }, attributes: ['userId'] });
@@ -125,6 +124,15 @@ async function generate(restaurantId, actor, input = {}) {
     const baseAmount = setting.salaryType === 'hourly' ? baseSalary * workedHours : setting.salaryType === 'daily' ? baseSalary * presentDays : (baseSalary / divisor) * presentDays;
     const allowanceAmount = (monthlyAllowances / days) * presentDays;
     const overtimeAmount = overtimeHours * Number(setting.overtimeHourlyRate);
+    const eligibleAdvances = await EmployeeAdvance.findAll({
+      where: {
+        restaurantId, branchId, userId: employee.id, status: 'approved',
+        startMonth: { [Op.lte]: input.periodMonth }, balance: { [Op.gt]: 0 },
+      },
+      order: [['createdAt', 'ASC'], ['id', 'ASC']],
+    });
+    const advanceDeduction = eligibleAdvances.reduce((sum, advance) =>
+      sum + Math.min(Number(advance.balance), Number(advance.monthlyDeduction)), 0);
     const gross = baseAmount + allowanceAmount + overtimeAmount;
     if (deductions + advanceDeduction > gross) throw fail('Deductions cannot exceed gross salary for ' + employee.name + '.');
     const record = await PayrollRecord.create({
