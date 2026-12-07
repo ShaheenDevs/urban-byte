@@ -34,7 +34,7 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
     try {
       final values = await Future.wait([
         _attendance.currentAttendance(), _attendance.myShifts(),
-        _attendance.myLeaves(), _payroll.myPayroll(),
+        _attendance.myLeaveRequests(), _payroll.myPayroll(),
       ]);
       if (!mounted) return;
       _current = values[0] as Map<String, dynamic>?;
