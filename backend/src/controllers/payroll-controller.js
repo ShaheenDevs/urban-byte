@@ -16,6 +16,7 @@ module.exports = {
   setSalary: wrap((req) => service.setSalary(restaurant(req), actor(req), req.params.userId, req.body || {}), 'Employee salary settings saved.'),
   generate: wrap((req) => service.generate(restaurant(req), actor(req), req.body || {}), 'Payroll generated.', 201),
   list: wrap((req) => service.listPayroll(restaurant(req), actor(req), req.query), 'Payroll records loaded.'),
+  adjust: wrap((req) => service.adjustDraft(restaurant(req), actor(req), req.params.payrollId, req.body || {}), 'Draft payroll adjusted.'),
   approve: wrap((req) => service.approve(restaurant(req), actor(req), req.params.payrollId), 'Payroll approved.'),
   pay: wrap((req) => service.markPaid(restaurant(req), actor(req), req.params.payrollId, req.body || {}), 'Salary payment recorded.'),
 };
