@@ -12,6 +12,10 @@ function actor(req) {
   return { id: req.auth.sub, roles: user.roles || req.auth.roles || [], branchIds: user.branchIds || req.auth.branchIds || [] };
 }
 module.exports = {
+  mine(req, res, next) {
+    service.listMine(restaurantId(req), req.auth.sub, req.query)
+      .then((data) => success(res, data, 'Your shifts and assigned branches loaded.')).catch(next);
+  },
   create(req, res, next) {
     service.create(restaurantId(req), actor(req), req.body || {}, req.ip)
       .then((data) => success(res, data, 'Employee shift scheduled.', 201)).catch(next);
