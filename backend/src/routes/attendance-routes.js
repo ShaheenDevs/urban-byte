@@ -9,6 +9,8 @@ router.use(authenticate);
 router.get('/me', controller.current);
 router.get('/me/history', controller.myHistory);
 router.get('/analytics', requirePermission('staff.manage'), controller.analytics);
+router.get('/overtime', requirePermission('staff.manage'), controller.overtime);
+router.patch('/overtime/:overtimeId/decision', requirePermission('staff.manage'), controller.decideOvertime);
 router.get('/leaves/me', controller.myLeaves);
 router.post('/leaves', controller.requestLeave);
 router.get('/leaves', requirePermission('staff.manage'), controller.leaves);
