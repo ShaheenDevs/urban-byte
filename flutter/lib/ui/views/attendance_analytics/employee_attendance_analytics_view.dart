@@ -169,7 +169,7 @@ class _EmployeeAttendanceAnalyticsViewState extends State<EmployeeAttendanceAnal
               final worked = int.tryParse(row['workedMinutes']?.toString() ?? '') ?? 0;
               return Card(child: ListTile(
                 title: Text(employee['name']?.toString() ?? 'Employee'),
-                subtitle: Text('${branch['name'] ?? 'Branch'} • ${row['workDate']}\\nWorked: ${(worked / 60).toStringAsFixed(2)} hours • Overtime: ${(minutes / 60).toStringAsFixed(2)} hours'),
+                subtitle: Text('${branch['name'] ?? 'Branch'} • ${row['workDate']}\nWorked: ${(worked / 60).toStringAsFixed(2)} hours • Overtime: ${(minutes / 60).toStringAsFixed(2)} hours'),
                 isThreeLine: true,
                 trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
                   IconButton(tooltip: 'Approve', onPressed: _reviewBusy ? null : () => _reviewOvertime(row, 'approve'), icon: const Icon(Icons.check_circle_outline, color: Colors.green)),
