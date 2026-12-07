@@ -53,6 +53,45 @@ async function checkOut(restaurantId, userId, input = {}, ipAddress) {
     return record;
   });
 }
+
+async function createManual(restaurantId, actor, input = {}, ipAddress) {
+  const branchId = Number(input.branchId);
+  const userId = Number(input.userId);
+  const checkInAt = new Date(input.checkInAt);
+  const checkOutAt = input.checkOutAt ? new Date(input.checkOutAt) : null;
+  if (!Number.isSafeInteger(branchId) || branchId < 1 || !Number.isSafeInteger(userId) || userId < 1) throw fail('A valid employee and branch are required.');
+  if (!input.checkInAt || Number.isNaN(checkInAt.getTime())) throw fail('A valid check-in date and time are required.');
+  if (input.checkOutAt && (!checkOutAt || Number.isNaN(checkOutAt.getTime()))) throw fail('A valid check-out date and time is required.');
+  if (checkOutAt && checkOutAt <= checkInAt) throw fail('Check-out must be later than check-in.');
+  const note = String(input.note || '').trim().slice(0, 250);
+  return sequelize.transaction(async (transaction) => {
+    const branch = await Branch.findOne({ where: { id: branchId, restaurantId, isActive: true }, transaction });
+    if (!branch) throw fail('Branch not found or inactive.', 404, 'BRANCH_NOT_FOUND');
+    const actorIsAdmin = (actor.roles || []).includes('admin');
+    const actorBranches = (actor.branchIds || []).map(Number);
+    if (!actorIsAdmin && !actorBranches.includes(branchId)) throw fail('You are not assigned to this branch.', 403, 'BRANCH_FORBIDDEN');
+    const staff = await User.findOne({ where: { id: userId, restaurantId, isActive: true }, transaction });
+    if (!staff) throw fail('Active employee not found.', 404, 'STAFF_NOT_FOUND');
+    const assigned = await UserBranch.findOne({ where: { userId, branchId }, transaction });
+    if (!assigned) throw fail('Employee is not assigned to the selected branch.', 400, 'EMPLOYEE_BRANCH_MISMATCH');
+    const open = await AttendanceRecord.findOne({ where: { restaurantId, userId, checkOutAt: null }, transaction, lock: transaction.LOCK.UPDATE });
+    if (open) throw fail('Employee already has an open attendance record.', 409, 'ATTENDANCE_ALREADY_OPEN');
+    const record = await AttendanceRecord.create({
+      restaurantId, branchId, userId, checkInAt, checkOutAt,
+      checkInNote: note || 'Manually entered by manager',
+      checkOutNote: checkOutAt ? (note || 'Manually entered by manager') : null,
+    }, { transaction });
+    await AuditLog.create({
+      restaurantId, branchId, actorUserId: actor.id, entityType: 'attendance',
+      entityId: String(record.id), action: 'attendance.manually_created',
+      metadata: { userId, checkInAt, checkOutAt, note }, afterData: {
+        userId, branchId, checkInAt, checkOutAt,
+      }, ipAddress: ipAddress || null,
+    }, { transaction });
+    return record;
+  });
+}
+
 async function current(restaurantId, userId) {
   return AttendanceRecord.findOne({
     where: { restaurantId, userId, checkOutAt: null },
@@ -87,4 +126,4 @@ async function list(restaurantId, query = {}, actor = {}) {
     ], order: [['checkInAt', 'DESC']], limit: Math.min(Math.max(Number(query.limit) || 100, 1), 500),
   });
 }
-module.exports = { checkIn, checkOut, current, list };
+module.exports = { checkIn, checkOut, createManual, current, list };
