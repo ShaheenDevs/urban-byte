@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:urban_byte/app/api_config.dart';
@@ -27,6 +28,7 @@ class _SetupWizardViewState extends State<SetupWizardView> {
   }
 
   Future<void> refresh() async {
+    log('Refreshing setup status...$apiBaseUrl/health/setup');
     setState(() {
       loading = true;
       error = null;
@@ -48,6 +50,7 @@ class _SetupWizardViewState extends State<SetupWizardView> {
       if (!mounted) return;
       setState(() => result = Map<String, dynamic>.from(decoded['data']));
     } catch (e) {
+      log('Error refreshing setup status: $e');
       if (!mounted) return;
       setState(() => error = e.toString());
     } finally {
