@@ -53,23 +53,6 @@ class AttendanceShiftService {
     return _rows(data);
   }
 
-  Future<Map<String, dynamic>> requestLeave({
-    required String branchId,
-    required String startDate,
-    required String endDate,
-    required String leaveType,
-    required String reason,
-  }) async {
-    final data = await _request('POST', '/attendance/leaves', body: {
-      'branchId': int.parse(branchId),
-      'startDate': startDate,
-      'endDate': endDate,
-      'leaveType': leaveType,
-      'reason': reason.trim(),
-    });
-    return Map<String, dynamic>.from(data as Map);
-  }
-
   Future<Map<String, dynamic>?> currentAttendance() async {
     final data = await _request('GET', '/attendance/me');
     return data is Map ? Map<String, dynamic>.from(data) : null;
