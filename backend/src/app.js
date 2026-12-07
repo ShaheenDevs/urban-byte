@@ -8,7 +8,10 @@ const { notFound, errorHandler } = require('./middleware/error-handler');
 const app = express();
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({ origin: appOrigin.split(',').map((value) => value.trim()), credentials: true }));
+app.use(cors({
+  origin: true,
+  credentials: true
+}));
 app.use(express.json({ limit: '1mb', verify: (req, res, buffer) => { req.rawBody = Buffer.from(buffer); } }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
