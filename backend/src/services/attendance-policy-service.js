@@ -42,6 +42,8 @@ async function requestLeave(restaurantId, userId, input = {}, ipAddress) {
   return sequelize.transaction(async (transaction) => {
     const employee = await User.findOne({ where: { id: userId, restaurantId, isActive: true }, transaction });
     if (!employee) throw fail('Active employee not found.', 404, 'STAFF_NOT_FOUND');
+    const activeBranch = await Branch.findOne({ where: { id: branchId, restaurantId, isActive: true }, transaction });
+    if (!activeBranch) throw fail('Branch not found or inactive.', 404, 'BRANCH_NOT_FOUND');
     const assigned = await UserBranch.findOne({ where: { userId, branchId }, transaction });
     if (!assigned) throw fail('You are not assigned to this branch.', 403, 'BRANCH_FORBIDDEN');
     const overlap = await EmployeeLeave.findOne({ where: { restaurantId, userId, status: { [Op.in]: ['pending', 'approved'] }, startDate: { [Op.lte]: endDate }, endDate: { [Op.gte]: startDate }, }, transaction });
