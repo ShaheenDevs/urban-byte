@@ -111,7 +111,7 @@ async function generate(restaurantId, actor, input = {}) {
     const effectiveDate = setting.effectiveFrom > input.periodMonth + '-01' ? setting.effectiveFrom : input.periodMonth + '-01';
     const monthEndDate = new Date(Date.UTC(Number(input.periodMonth.slice(0, 4)), Number(input.periodMonth.slice(5, 7)), 0)).toISOString().slice(0, 10);
     const attendance = await AttendanceRecord.findAll({
-      where: { restaurantId, branchId, userId: employee.id, checkInAt: { [Op.gte]: effectiveStart, [Op.lt]: end }, checkOutAt: { [Op.ne]: null } },
+      where: { restaurantId, branchId, userId: employee.id, checkInAt: { [Op.gte]: effectiveStart, [Op.lt]: end } },
       attributes: ['checkInAt', 'checkOutAt'],
     });
     const shifts = await EmployeeShift.findAll({
@@ -131,8 +131,8 @@ async function generate(restaurantId, actor, input = {}) {
       const date = new Date(new Date(row.checkInAt).getTime() + 5 * 60 * 60 * 1000);
       return date.toISOString().slice(0, 10);
     })).size;
-    const workedHours = attendance.reduce((sum, row) => sum + Math.max(0, (new Date(row.checkOutAt) - new Date(row.checkInAt)) / 3600000), 0);
-    const overtimeHours = attendance.reduce((sum, row) => sum + Math.max(0, ((new Date(row.checkOutAt) - new Date(row.checkInAt)) / 3600000) - 8), 0);
+    const workedHours = attendance.reduce((sum, row) => sum + (row.checkOutAt ? Math.max(0, (new Date(row.checkOutAt) - new Date(row.checkInAt)) / 3600000) : 0), 0);
+    const overtimeHours = attendance.reduce((sum, row) => sum + (row.checkOutAt ? Math.max(0, ((new Date(row.checkOutAt) - new Date(row.checkInAt)) / 3600000) - 8) : 0), 0);
     const baseSalary = Number(setting.baseSalary);
     const monthlyAllowances = Number(setting.monthlyAllowances);
     const hasRoster = attendanceSummary.scheduledDays > 0;
