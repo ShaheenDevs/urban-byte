@@ -445,7 +445,7 @@ class _PayrollViewState extends State<PayrollView> {
                           subtitle: Text('Amount PKR ${advance['amount']} • Balance PKR ${advance['balance']} • Monthly PKR ${advance['monthlyDeduction']}\\n${advance['purpose']} • Starts ${advance['startMonth']}'),
                           isThreeLine: true,
                           trailing: status == 'pending'
-                              ? Wrap(mainAxisSize: MainAxisSize.min, children: [
+                              ? Wrap(children: [
                                   IconButton(onPressed: _busy ? null : () => _decideAdvance(advance, 'approve'), icon: const Icon(Icons.check_circle_outline)),
                                   IconButton(onPressed: _busy ? null : () => _decideAdvance(advance, 'reject'), icon: const Icon(Icons.cancel_outlined)),
                                 ])
