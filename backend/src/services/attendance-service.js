@@ -263,7 +263,7 @@ async function analytics(restaurantId, actor, query = {}) {
     }
   }
   for (const [workKey, minutes] of workedByEmployeeDate) {
-    const separator = workKey.indexOf(':');
+    const separator = workKey.lastIndexOf(':');
     const employeeKey = workKey.slice(0, separator);
     const employee = employees.get(employeeKey);
     if (employee) employee.overtimeMinutes += Math.max(0, minutes - 8 * 60);
