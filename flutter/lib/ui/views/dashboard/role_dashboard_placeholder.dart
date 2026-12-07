@@ -18,6 +18,7 @@ import '../stock_transfers/stock_transfer_view.dart';
 import '../owner_dashboard/consolidated_owner_dashboard_view.dart';
 import '../expenses/expenses_view.dart';
 import '../payroll/payroll_view.dart';
+import '../employee_self_service/employee_self_service_view.dart';
 import '../suppliers/suppliers_view.dart';
 import '../purchases/purchases_view.dart';
 import '../inventory/stock_control_view.dart';
@@ -83,6 +84,17 @@ class RoleDashboardPlaceholder extends StatelessWidget {
           if (permissions.contains('dashboard.view'))
             DashboardSummaryPanel(permissions: permissions),
           const SizedBox(height: 20),
+          Card(
+            child: ListTile(
+              leading: const CircleAvatar(child: Icon(Icons.badge_outlined)),
+              title: const Text('My Employee Portal'),
+              subtitle: const Text('My attendance, shifts, leave requests, payslips and advance balance'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const EmployeeSelfServiceView()),
+              ),
+            ),
+          ),
           if (permissions.contains('orders.create') ||
               permissions.contains('pos.use'))
             Card(
