@@ -109,7 +109,6 @@ async function generate(restaurantId, actor, input = {}) {
       : new Date(Math.max(start.getTime(), new Date(setting.effectiveFrom + 'T00:00:00+05:00').getTime()));
     if (!effectiveStart || effectiveStart >= end) continue;
     const effectiveDate = effectiveStart.toISOString().slice(0, 10);
-    const monthStartDate = input.periodMonth + '-01';
     const monthEndDate = new Date(Date.UTC(Number(input.periodMonth.slice(0, 4)), Number(input.periodMonth.slice(5, 7)), 0)).toISOString().slice(0, 10);
     const attendance = await AttendanceRecord.findAll({
       where: { restaurantId, branchId, userId: employee.id, checkInAt: { [Op.gte]: effectiveStart, [Op.lt]: end }, checkOutAt: { [Op.ne]: null } },
@@ -139,7 +138,6 @@ async function generate(restaurantId, actor, input = {}) {
     const hasRoster = attendanceSummary.scheduledDays > 0;
     const absenceDeduction = hasRoster && policy?.deductAbsence !== false
       ? (baseSalary / days) * attendanceSummary.absentDays : 0;
-    const payableScheduledDays = Math.max(0, attendanceSummary.scheduledDays - (policy?.deductAbsence === false ? 0 : attendanceSummary.absentDays));
     const baseAmount = setting.salaryType === 'hourly'
       ? baseSalary * workedHours
       : setting.salaryType === 'daily'
