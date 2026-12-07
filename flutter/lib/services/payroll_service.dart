@@ -33,13 +33,13 @@ class PayrollService {
   }
   Future<List<Map<String, dynamic>>> records({String? branchId, required String month}) async {
     final params = <String, String>{'periodMonth': month, if (branchId != null) 'branchId': branchId};
-    return _rows(await _request('GET', '/payroll').then((_) async {
-      final uri = Uri.parse('$apiBaseUrl/payroll').replace(queryParameters: params);
-      final response = await http.get(uri, headers: await _headers);
-      final decoded = jsonDecode(response.body);
-      if (response.statusCode < 200 || response.statusCode >= 300 || decoded is! Map || decoded['success'] != true) throw Exception(decoded is Map ? decoded['message'] ?? 'Unable to load payroll.' : 'Unable to load payroll.');
-      return decoded['data'];
-    }));
+    final uri = Uri.parse('$apiBaseUrl/payroll').replace(queryParameters: params);
+    final response = await http.get(uri, headers: await _headers);
+    final decoded = jsonDecode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300 || decoded is! Map || decoded['success'] != true) {
+      throw Exception(decoded is Map ? decoded['message'] ?? 'Unable to load payroll.' : 'Unable to load payroll.');
+    }
+    return _rows(decoded['data']);
   }
   Future<void> saveSalary({required String employeeId, required String salaryType, required double baseSalary, required double allowances, required double overtimeRate, required String effectiveFrom}) async {
     await _request('PUT', '/payroll/employees/$employeeId/salary', body: {
