@@ -52,6 +52,22 @@ class AttendanceShiftService {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  Future<List<Map<String, dynamic>>> overtimeRequests({String? branchId, String? periodMonth, String? status}) async {
+    final data = await _request('GET', '/attendance/overtime', query: {
+      if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
+      if (periodMonth != null && periodMonth.isNotEmpty) 'periodMonth': periodMonth,
+      if (status != null && status.isNotEmpty) 'status': status,
+    });
+    return _rows(data);
+  }
+
+  Future<void> decideOvertime(String id, String decision, {String? note}) async {
+    await _request('PATCH', '/attendance/overtime/$id/decision', body: {
+      'decision': decision,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    });
+  }
+
   Future<Map<String, dynamic>> myShifts() async {
     final data = await _request('GET', '/employee-shifts/me');
     return Map<String, dynamic>.from(data as Map);
