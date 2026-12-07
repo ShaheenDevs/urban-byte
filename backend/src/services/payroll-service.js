@@ -92,6 +92,11 @@ async function generate(restaurantId, actor, input = {}) {
   if (!Number.isSafeInteger(branchId) || branchId < 1) throw fail('Valid branchId required.');
   assertBranch(actor, branchId);
   const { days, start, end } = monthRange(input.periodMonth);
+  const pendingOvertime = await EmployeeOvertime.findOne({
+    where: { restaurantId, branchId, workDate: { [Op.between]: [input.periodMonth + '-01', input.periodMonth + '-31'] }, status: 'pending' },
+    attributes: ['id'],
+  });
+  if (pendingOvertime) throw fail('Review all pending overtime requests for this branch and month before generating payroll.', 409, 'OVERTIME_REVIEW_REQUIRED');
   const branch = await Branch.findOne({ where: { id: branchId, restaurantId, isActive: true } });
   if (!branch) throw fail('Branch not found or inactive.', 404, 'BRANCH_NOT_FOUND');
   const assignments = await UserBranch.findAll({ where: { branchId }, attributes: ['userId'] });
