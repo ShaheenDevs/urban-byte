@@ -54,11 +54,12 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
         _loading = false;
       });
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = e.toString();
           _loading = false;
         });
+      }
     }
   }
 
@@ -133,7 +134,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: Column(children: [
               DropdownButtonFormField<String?>(
-                  value: _branchId,
+                  initialValue: _branchId,
                   decoration: const InputDecoration(
                       labelText: 'All branches / Select branch'),
                   items: [
@@ -416,9 +417,10 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     String cell(String value) => '"${value.replaceAll('"', '""')}"';
     final csv = rows.map((row) => row.map(cell).join(',')).join('\r\n');
     await Clipboard.setData(ClipboardData(text: csv));
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('CSV copied. Paste it into Excel or Google Sheets.')));
+    }
   }
 
   Widget _line(String label, dynamic value) => Padding(

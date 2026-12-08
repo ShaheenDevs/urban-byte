@@ -92,8 +92,7 @@ class FinancialReportService {
         .replace(queryParameters: query);
     final response = await _client.get(uri, headers: await _headers);
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      String message =
-          'Report export failed (' + response.statusCode.toString() + ').';
+      String message = 'Report export failed (${response.statusCode}).';
       try {
         final payload = jsonDecode(response.body);
         if (payload is Map && payload['message'] != null) {

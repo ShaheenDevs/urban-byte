@@ -15,7 +15,8 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
           locator<InventoryService>(), locator<StaffService>());
 
   @override
-  void onViewModelReady(AttendanceShiftViewModel model) => model.initialise();
+  void onViewModelReady(AttendanceShiftViewModel viewModel) =>
+      viewModel.initialise();
 
   @override
   Widget builder(
@@ -69,7 +70,7 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: DropdownButtonFormField<String?>(
-              value: model.branchId,
+              initialValue: model.branchId,
               decoration: const InputDecoration(
                   labelText: 'Branch filter',
                   border: OutlineInputBorder(),
@@ -243,8 +244,9 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                               ],
                             ),
                           );
-                          if (confirm == true)
+                          if (confirm == true) {
                             await model.cancelShift('${shift['id']}');
+                          }
                         }
                       },
                       itemBuilder: (_) => const [
@@ -397,7 +399,7 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     DropdownButtonFormField<String>(
-                                        value: branchId,
+                                        initialValue: branchId,
                                         decoration: const InputDecoration(
                                             labelText: 'Branch'),
                                         items: model.branches
@@ -422,12 +424,14 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                                               lastDate: DateTime.now().add(
                                                   const Duration(days: 365)),
                                               initialDate: start);
-                                          if (d != null)
+                                          if (d != null) {
                                             setState(() {
                                               start = d;
-                                              if (end.isBefore(start))
+                                              if (end.isBefore(start)) {
                                                 end = start;
+                                              }
                                             });
+                                          }
                                         }),
                                     ListTile(
                                         contentPadding: EdgeInsets.zero,
@@ -442,11 +446,12 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                                               initialDate: end.isBefore(start)
                                                   ? start
                                                   : end);
-                                          if (d != null)
+                                          if (d != null) {
                                             setState(() => end = d);
+                                          }
                                         }),
                                     DropdownButtonFormField<String>(
-                                        value: leaveType,
+                                        initialValue: leaveType,
                                         decoration: const InputDecoration(
                                             labelText: 'Leave type'),
                                         items: const [
@@ -475,19 +480,21 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                         child: const Text('Cancel')),
                     FilledButton(
                         onPressed: () {
-                          if (form.currentState?.validate() == true)
+                          if (form.currentState?.validate() == true) {
                             Navigator.pop(dialogContext, true);
+                          }
                         },
                         child: const Text('Submit request'))
                   ],
                 )));
-    if (submit == true && branchId != null)
+    if (submit == true && branchId != null) {
       await model.submitLeave(
           selectedBranch: branchId!,
           startDate: dateText(start),
           endDate: dateText(end),
           leaveType: leaveType,
           reason: reason.text.trim());
+    }
     reason.dispose();
   }
 
@@ -514,7 +521,7 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                 key: formKey,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   DropdownButtonFormField<String>(
-                    value: branchId,
+                    initialValue: branchId,
                     decoration: const InputDecoration(labelText: 'Branch'),
                     items: model.branches
                         .map((b) =>
@@ -528,7 +535,7 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                         value == null ? 'Select a branch' : null,
                   ),
                   DropdownButtonFormField<String>(
-                    value: employeeId,
+                    initialValue: employeeId,
                     decoration: const InputDecoration(labelText: 'Employee'),
                     items: model.staff
                         .where((s) => (s['branches'] as List? ?? const []).any(
@@ -656,7 +663,7 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                     key: formKey,
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       DropdownButtonFormField<String>(
-                        value: branchId,
+                        initialValue: branchId,
                         decoration: const InputDecoration(labelText: 'Branch'),
                         items: model.branches
                             .map((b) => DropdownMenuItem(
@@ -667,7 +674,7 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                             value == null ? 'Select a branch' : null,
                       ),
                       DropdownButtonFormField<String>(
-                        value: employeeId,
+                        initialValue: employeeId,
                         decoration:
                             const InputDecoration(labelText: 'Employee'),
                         items: model.staff
@@ -732,8 +739,9 @@ class AttendanceShiftView extends StackedView<AttendanceShiftViewModel> {
                       child: const Text('Close')),
                   FilledButton(
                       onPressed: () {
-                        if (formKey.currentState?.validate() == true)
+                        if (formKey.currentState?.validate() == true) {
                           Navigator.pop(dialogContext, true);
+                        }
                       },
                       child: const Text('Schedule')),
                 ],

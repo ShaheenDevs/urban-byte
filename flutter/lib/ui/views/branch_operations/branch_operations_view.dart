@@ -14,7 +14,8 @@ class BranchOperationsView extends StackedView<BranchOperationsViewModel> {
           locator<BranchOperationsService>(), locator<InventoryService>());
 
   @override
-  void onViewModelReady(BranchOperationsViewModel model) => model.initialise();
+  void onViewModelReady(BranchOperationsViewModel viewModel) =>
+      viewModel.initialise();
 
   String _money(dynamic value) =>
       'PKR ${(double.tryParse(value?.toString() ?? '') ?? 0).toStringAsFixed(2)}';
@@ -46,7 +47,7 @@ class BranchOperationsView extends StackedView<BranchOperationsViewModel> {
               onRefresh: model.loadAll,
               child: ListView(padding: const EdgeInsets.all(16), children: [
                 DropdownButtonFormField<String?>(
-                  value: model.branchId,
+                  initialValue: model.branchId,
                   decoration: const InputDecoration(
                       labelText: 'Branch scope', border: OutlineInputBorder()),
                   items: [
@@ -70,8 +71,9 @@ class BranchOperationsView extends StackedView<BranchOperationsViewModel> {
                             initialDateRange:
                                 DateTimeRange(start: model.from, end: model.to),
                           );
-                          if (range != null)
+                          if (range != null) {
                             await model.selectRange(range.start, range.end);
+                          }
                         },
                   icon: const Icon(Icons.date_range),
                   label: Text('${model.fromDate} → ${model.toDate}'),

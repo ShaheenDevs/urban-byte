@@ -49,18 +49,18 @@ class DeliveryView extends StackedView<DeliveryViewModel> {
                     subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Delivered: ' +
-                              '${vm.performance['delivered'] ?? 0}' +
-                              ' · Cancelled: ' +
-                              '${vm.performance['cancelled'] ?? 0}' +
-                              ' · Pending: ' +
-                              '${vm.performance['pending'] ?? 0}' +
-                              ' · Success: ' +
-                              '${vm.performance['deliverySuccessRate'] ?? 0}%' +
-                              ' · Avg minutes: ' +
+                          Text('Delivered: '
+                              '${vm.performance['delivered'] ?? 0}'
+                              ' · Cancelled: '
+                              '${vm.performance['cancelled'] ?? 0}'
+                              ' · Pending: '
+                              '${vm.performance['pending'] ?? 0}'
+                              ' · Success: '
+                              '${vm.performance['deliverySuccessRate'] ?? 0}%'
+                              ' · Avg minutes: '
                               '${vm.performance['averageDeliveryMinutes'] ?? '-'}'),
-                          ...((vm.performance['riders'] as List? ?? []).map(
-                              (r) => Text('Rider ' +
+                          ...((vm.performance['riders'] as List? ?? [])
+                              .map((r) => Text('Rider '
                                   '${r['riderId']}: ${r['delivered']}/${r['total']} delivered · COD PKR ${r['codAmount']}'))),
                         ]),
                   )),
@@ -71,9 +71,9 @@ class DeliveryView extends StackedView<DeliveryViewModel> {
                     subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('PKR ' +
-                              '${vm.codReport['totalCollected'] ?? 0}' +
-                              ' · Orders: ' +
+                          Text('PKR '
+                              '${vm.codReport['totalCollected'] ?? 0}'
+                              ' · Orders: '
                               '${vm.codReport['orders'] ?? 0}'),
                           ...((vm.codReport['byRider'] as List? ?? []).map(
                               (r) => Text(
@@ -148,7 +148,7 @@ class DeliveryView extends StackedView<DeliveryViewModel> {
                           '${order['orderNumber'] ?? 'Delivery'} · ${order['customerName'] ?? 'Customer'}'),
                       subtitle: Text(
                           '${rider['name'] ?? 'Rider'} · ${h['deliveredAt'] ?? ''}'),
-                      trailing: Text('PKR ' + '${order['deliveryFee'] ?? 0}'),
+                      trailing: Text('PKR ' '${order['deliveryFee'] ?? 0}'),
                     );
                   }),
                 ],
@@ -203,7 +203,7 @@ class DeliveryView extends StackedView<DeliveryViewModel> {
           const Text('No active Delivery employee is assigned to this branch.')
         else
           DropdownButtonFormField<String>(
-            value: drivers.any((d) => d['id'].toString() == selected)
+            initialValue: drivers.any((d) => d['id'].toString() == selected)
                 ? selected
                 : null,
             decoration:
@@ -278,7 +278,7 @@ class DeliveryView extends StackedView<DeliveryViewModel> {
         if (canReassign && drivers.isNotEmpty) ...[
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            value: drivers.any((d) => d['id'].toString() == selected)
+            initialValue: drivers.any((d) => d['id'].toString() == selected)
                 ? selected
                 : rider['id']?.toString(),
             decoration:
@@ -453,8 +453,9 @@ class DeliveryViewModel extends BaseViewModel {
         throw Exception('Please turn on device location/GPS.');
       }
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied)
+      if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
+      }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
         throw Exception(
@@ -522,12 +523,13 @@ class DeliveryViewModel extends BaseViewModel {
     try {
       final link = await api.createDeliveryTrackingLink(assignmentId);
       await Clipboard.setData(ClipboardData(text: link));
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
               content: Text(
                   'Customer tracking link copied. Send it to the customer.')),
         );
+      }
     } catch (e) {
       loadingError = e.toString();
     } finally {

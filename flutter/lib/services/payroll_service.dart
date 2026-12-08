@@ -8,8 +8,9 @@ class PayrollService {
   final AuthService _auth = locator<AuthService>();
   Future<Map<String, String>> get _headers async {
     final token = await _auth.getAccessToken();
-    if (token == null || token.isEmpty)
+    if (token == null || token.isEmpty) {
       throw Exception('Please sign in again.');
+    }
     return {
       'Authorization': 'Bearer $token',
       'Content-Type': 'application/json'

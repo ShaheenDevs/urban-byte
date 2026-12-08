@@ -58,9 +58,7 @@ class _EmployeeAttendanceAnalyticsViewState
   }
 
   String get _monthKey =>
-      _year.toString().padLeft(4, '0') +
-      '-' +
-      _month.toString().padLeft(2, '0');
+      '${_year.toString().padLeft(4, '0')}-${_month.toString().padLeft(2, '0')}';
 
   Future<void> _reviewOvertime(
       Map<String, dynamic> row, String decision) async {
@@ -76,9 +74,10 @@ class _EmployeeAttendanceAnalyticsViewState
         await _load();
       }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(error.toString())));
+      }
     } finally {
       if (mounted) setState(() => _reviewBusy = false);
     }
@@ -113,7 +112,7 @@ class _EmployeeAttendanceAnalyticsViewState
               SizedBox(
                   width: 190,
                   child: DropdownButtonFormField<String?>(
-                    value: _branchId,
+                    initialValue: _branchId,
                     decoration: const InputDecoration(
                         labelText: 'Branch',
                         border: OutlineInputBorder(),
@@ -135,7 +134,7 @@ class _EmployeeAttendanceAnalyticsViewState
               SizedBox(
                   width: 145,
                   child: DropdownButtonFormField<int>(
-                    value: _month,
+                    initialValue: _month,
                     decoration: const InputDecoration(
                         labelText: 'Month',
                         border: OutlineInputBorder(),
@@ -156,7 +155,7 @@ class _EmployeeAttendanceAnalyticsViewState
               SizedBox(
                   width: 115,
                   child: DropdownButtonFormField<int>(
-                    value: _year,
+                    initialValue: _year,
                     decoration: const InputDecoration(
                         labelText: 'Year',
                         border: OutlineInputBorder(),
@@ -188,14 +187,14 @@ class _EmployeeAttendanceAnalyticsViewState
                       onPressed: _load, icon: const Icon(Icons.refresh)))),
         ],
         if (!_loading && _error == null) ...[
-          Text(_monthName(_month) + ' ' + _year.toString(),
+          Text('${_monthName(_month)} $_year',
               style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
           Wrap(spacing: 10, runSpacing: 10, children: [
             _Metric(
                 label: 'Attendance',
                 value:
-                    _number(totals['attendancePercentage'], decimals: 1) + '%'),
+                    '${_number(totals['attendancePercentage'], decimals: 1)}%'),
             _Metric(
                 label: 'Scheduled days',
                 value: _number(totals['scheduledDays'])),
@@ -256,10 +255,8 @@ class _EmployeeAttendanceAnalyticsViewState
                                             '—'))),
                                 DataCell(
                                     Text(row['branchName']?.toString() ?? '—')),
-                                DataCell(Text(_number(
-                                        row['attendancePercentage'],
-                                        decimals: 1) +
-                                    '%')),
+                                DataCell(Text(
+                                    '${_number(row['attendancePercentage'], decimals: 1)}%')),
                                 DataCell(Text(_number(row['scheduledDays']))),
                                 DataCell(Text(_number(row['presentDays']))),
                                 DataCell(Text(_number(row['absentDays']))),

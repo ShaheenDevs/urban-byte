@@ -109,21 +109,24 @@ class _PosViewState extends State<PosView> {
                 ? configuredDefault
                 : null;
         _orderTypes = orderTypes;
-        if (!_orderTypes.any((t) => t['key'] == _type))
+        if (!_orderTypes.any((t) => t['key'] == _type)) {
           _type = _orderTypes.isNotEmpty
               ? _orderTypes.first['key'].toString()
               : 'takeaway';
+        }
         if (_tableId != null &&
-            !_tables.any((t) => t['id'].toString() == _tableId))
+            !_tables.any((t) => t['id'].toString() == _tableId)) {
           _tableId = null;
+        }
         _loading = false;
       });
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = e.toString();
           _loading = false;
         });
+      }
     }
   }
 
@@ -165,8 +168,7 @@ class _PosViewState extends State<PosView> {
       } else {
         _cart[id] = {
           'variantId': id,
-          'name':
-              product['name'].toString() + ' · ' + variant['name'].toString(),
+          'name': '${product['name']} · ${variant['name']}',
           'price': price,
           'qty': 1
         };
@@ -305,9 +307,10 @@ class _PosViewState extends State<PosView> {
         try {
           await _ops.assignDelivery(orderId, _selectedDeliveryUserId!);
         } catch (assignmentError) {
-          if (mounted)
+          if (mounted) {
             _message(
                 'Order $orderNumber saved, but rider assignment failed: $assignmentError');
+          }
         }
       }
       final total = double.tryParse(
@@ -350,7 +353,7 @@ class _PosViewState extends State<PosView> {
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: method,
+              initialValue: method,
               decoration: const InputDecoration(labelText: 'Payment method'),
               items: const [
                 DropdownMenuItem(value: 'cash', child: Text('Cash')),
@@ -396,11 +399,13 @@ class _PosViewState extends State<PosView> {
                         setDialogState(() => saving = true);
                         try {
                           await _payments.setCashOnDelivery(orderId: orderId);
-                          if (dialogContext.mounted)
+                          if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);
-                          if (mounted)
+                          }
+                          if (mounted) {
                             _message(
                                 'Cash on delivery saved. Assign a delivery rider from Delivery Management.');
+                          }
                         } catch (e) {
                           setDialogState(() => saving = false);
                           if (dialogContext.mounted) {
@@ -435,9 +440,10 @@ class _PosViewState extends State<PosView> {
                         }
                       } catch (e) {
                         setDialogState(() => saving = false);
-                        if (dialogContext.mounted)
+                        if (dialogContext.mounted) {
                           ScaffoldMessenger.of(dialogContext).showSnackBar(
                               SnackBar(content: Text(e.toString())));
+                        }
                       }
                     },
               child: saving
@@ -459,8 +465,9 @@ class _PosViewState extends State<PosView> {
   }
 
   Future<void> _printBluetoothKitchenTickets(Map<String, dynamic> order) async {
-    if (order['kitchenPrintError'] != null && mounted)
+    if (order['kitchenPrintError'] != null && mounted) {
       _message(order['kitchenPrintError'].toString());
+    }
     final tickets = (order['kitchenPrints'] as List? ?? []);
     for (final ticket in tickets) {
       try {
@@ -527,8 +534,9 @@ class _PosViewState extends State<PosView> {
     final categories = <String, String>{};
     for (final p in _products) {
       final c = p['category'];
-      if (c is Map && c['id'] != null)
+      if (c is Map && c['id'] != null) {
         categories[c['id'].toString()] = c['name'].toString();
+      }
     }
     return CallbackShortcuts(
       bindings: {
@@ -627,7 +635,7 @@ class _PosViewState extends State<PosView> {
       Padding(
         padding: const EdgeInsets.all(10),
         child: DropdownButtonFormField<String>(
-          value: _branchId,
+          initialValue: _branchId,
           decoration: const InputDecoration(
               labelText: 'Branch', border: OutlineInputBorder()),
           items: _branches
@@ -756,7 +764,7 @@ class _PosViewState extends State<PosView> {
                         contentPadding: EdgeInsets.zero,
                         title: Text(i['name'].toString()),
                         subtitle: Text(
-                            'PKR ' + (i['price'] as double).toStringAsFixed(2)),
+                            'PKR ${(i['price'] as double).toStringAsFixed(2)}'),
                         trailing:
                             Row(mainAxisSize: MainAxisSize.min, children: [
                           IconButton(
@@ -777,7 +785,8 @@ class _PosViewState extends State<PosView> {
                         ]));
                   }).toList())),
         DropdownButtonFormField<String>(
-            value: _orderTypes.any((t) => t['key'] == _type) ? _type : null,
+            initialValue:
+                _orderTypes.any((t) => t['key'] == _type) ? _type : null,
             decoration: const InputDecoration(labelText: 'Order type'),
             items: _orderTypes
                 .map((t) => DropdownMenuItem<String>(
@@ -790,7 +799,7 @@ class _PosViewState extends State<PosView> {
                 })),
         if (_type == 'dine_in')
           DropdownButtonFormField<String>(
-              value: _tables.any((t) => t['id'].toString() == _tableId)
+              initialValue: _tables.any((t) => t['id'].toString() == _tableId)
                   ? _tableId
                   : null,
               decoration:
@@ -852,7 +861,7 @@ class _PosViewState extends State<PosView> {
           ]),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            value: _deliveryDrivers
+            initialValue: _deliveryDrivers
                     .any((d) => d['id'].toString() == _selectedDeliveryUserId)
                 ? _selectedDeliveryUserId
                 : null,
@@ -892,7 +901,7 @@ class _PosViewState extends State<PosView> {
                 const InputDecoration(labelText: 'Discount amount (PKR)')),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           const Text('Subtotal preview (before tax/discount)'),
-          Text('PKR ' + _total.toStringAsFixed(2),
+          Text('PKR ${_total.toStringAsFixed(2)}',
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18))
         ]),
         const SizedBox(height: 6),

@@ -24,7 +24,7 @@ class ExpenseView extends StackedView<ExpenseViewModel> {
             child: Row(children: [
               Expanded(
                   child: DropdownButtonFormField<String>(
-                      value: model.status,
+                      initialValue: model.status,
                       decoration: const InputDecoration(
                           labelText: 'Status', border: OutlineInputBorder()),
                       items: const [
@@ -206,7 +206,7 @@ class ExpenseView extends StackedView<ExpenseViewModel> {
                                                   ? 'Enter valid amount'
                                                   : null),
                                       DropdownButtonFormField<String>(
-                                          value: method,
+                                          initialValue: method,
                                           decoration: const InputDecoration(
                                               labelText: 'Payment method'),
                                           items: const [
@@ -235,8 +235,9 @@ class ExpenseView extends StackedView<ExpenseViewModel> {
                                                 initialDate: date,
                                                 firstDate: DateTime(2020),
                                                 lastDate: DateTime(2100));
-                                            if (picked != null)
+                                            if (picked != null) {
                                               setState(() => date = picked);
+                                            }
                                           },
                                           icon:
                                               const Icon(Icons.calendar_today),

@@ -55,11 +55,12 @@ class _CashShiftViewState extends State<CashShiftView> {
         _loading = false;
       });
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = e.toString();
           _loading = false;
         });
+      }
     }
   }
 
@@ -111,6 +112,7 @@ class _CashShiftViewState extends State<CashShiftView> {
     if (amount == null || amount <= 0) return;
     final note = TextEditingController();
     final description = await showDialog<String>(
+        // ignore: use_build_context_synchronously
         context: context,
         builder: (context) => AlertDialog(
               title: const Text('Description'),
@@ -280,7 +282,7 @@ class _CashShiftViewState extends State<CashShiftView> {
                   ]))
                 : ListView(padding: const EdgeInsets.all(16), children: [
                     DropdownButtonFormField<String>(
-                        value: _branchId,
+                        initialValue: _branchId,
                         decoration: const InputDecoration(labelText: 'Branch'),
                         items: _branches
                             .map((b) => DropdownMenuItem(

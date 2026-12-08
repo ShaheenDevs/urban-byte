@@ -22,7 +22,7 @@ class OperationsService {
       if (startTime != null) 'startTime': startTime,
       if (endTime != null) 'endTime': endTime
     };
-    final suffix = query.isEmpty ? '' : '?' + Uri(queryParameters: query).query;
+    final suffix = query.isEmpty ? '' : '?${Uri(queryParameters: query).query}';
     final data = await _request('GET', '/dashboard/summary$suffix');
     return Map<String, dynamic>.from(data as Map);
   }
@@ -56,7 +56,7 @@ class OperationsService {
       if (endTime != null) 'endTime': endTime,
       'limit': '100',
     };
-    final q = query.isEmpty ? '' : '?' + Uri(queryParameters: query).query;
+    final q = query.isEmpty ? '' : '?${Uri(queryParameters: query).query}';
     final data = await _request('GET', '/orders$q');
     if (data is Map && data['items'] is List) return _list(data['items']);
     return _list(data);
@@ -70,7 +70,7 @@ class OperationsService {
     };
     final path = query.isEmpty
         ? '/kitchen/tickets'
-        : '/kitchen/tickets?' + Uri(queryParameters: query).query;
+        : '/kitchen/tickets?${Uri(queryParameters: query).query}';
     return _list(await _request('GET', path));
   }
 
@@ -80,7 +80,7 @@ class OperationsService {
       if (status != null) 'status': status,
       if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
     };
-    final suffix = query.isEmpty ? '' : '?' + Uri(queryParameters: query).query;
+    final suffix = query.isEmpty ? '' : '?${Uri(queryParameters: query).query}';
     return _list(await _request('GET', '/delivery/assignments$suffix'));
   }
 
@@ -170,9 +170,7 @@ class OperationsService {
       if (from != null) 'from': from,
       if (to != null) 'to': to
     };
-    return query.isEmpty
-        ? path
-        : path + '?' + Uri(queryParameters: query).query;
+    return query.isEmpty ? path : '$path?${Uri(queryParameters: query).query}';
   }
 
   Future<List<Map<String, dynamic>>> deliveryCodSettlements(
@@ -183,7 +181,7 @@ class OperationsService {
       if (status != null) 'status': status,
       if (date != null) 'date': date
     };
-    final suffix = query.isEmpty ? '' : '?' + Uri(queryParameters: query).query;
+    final suffix = query.isEmpty ? '' : '?${Uri(queryParameters: query).query}';
     return _list(await _request('GET', '/delivery/cod-settlements$suffix'));
   }
 
@@ -246,7 +244,7 @@ class OperationsService {
       double? deliveryDistanceKm,
       double? deliveryLatitude,
       double? deliveryLongitude}) async {
-    final key = 'ub-' + DateTime.now().microsecondsSinceEpoch.toString();
+    final key = 'ub-${DateTime.now().microsecondsSinceEpoch}';
     final data = await _request('POST', '/orders', body: {
       'branchId': int.parse(branchId),
       'orderType': orderType,

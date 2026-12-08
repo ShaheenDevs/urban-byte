@@ -115,7 +115,7 @@ class _EmployeeProductivityViewState extends State<EmployeeProductivityView> {
             child: Column(
               children: [
                 DropdownButtonFormField<String?>(
-                  value: _branchId,
+                  initialValue: _branchId,
                   decoration: const InputDecoration(labelText: 'Branch'),
                   items: [
                     const DropdownMenuItem<String?>(
@@ -187,9 +187,12 @@ class _EmployeeProductivityViewState extends State<EmployeeProductivityView> {
                                   runSpacing: 12,
                                   children: [
                                     _summary('Orders', totals['orders']),
-                                    _summary('Completed', totals['completedOrders']),
-                                    _summary('Cancelled', totals['cancelledOrders']),
-                                    _summary('Completed sales', _money(totals['completedSales'])),
+                                    _summary(
+                                        'Completed', totals['completedOrders']),
+                                    _summary(
+                                        'Cancelled', totals['cancelledOrders']),
+                                    _summary('Completed sales',
+                                        _money(totals['completedSales'])),
                                   ],
                                 ),
                               ),
@@ -202,34 +205,45 @@ class _EmployeeProductivityViewState extends State<EmployeeProductivityView> {
                             ),
                             _sectionTitle('Waiter performance'),
                             if (waiters.isEmpty)
-                              _empty('No waiter-created orders were found in this period.')
+                              _empty(
+                                  'No waiter-created orders were found in this period.')
                             else
                               ...waiters.map((item) {
-                                final row = Map<String, dynamic>.from(item as Map);
+                                final row =
+                                    Map<String, dynamic>.from(item as Map);
                                 return Card(
                                   child: ListTile(
-                                    title: Text(row['employeeName']?.toString() ?? 'Staff'),
+                                    title: Text(
+                                        row['employeeName']?.toString() ??
+                                            'Staff'),
                                     subtitle: Text(
                                       'Orders: ${row['orders']} · Completed: ${row['completedOrders']} · Cancelled: ${row['cancelledOrders']} · Open: ${row['openOrders']}\\nSales share: ${row['salesContributionPercent']}%',
                                     ),
-                                    trailing: Text(_money(row['sales']), textAlign: TextAlign.end),
+                                    trailing: Text(_money(row['sales']),
+                                        textAlign: TextAlign.end),
                                   ),
                                 );
                               }),
                             _sectionTitle('Kitchen preparation'),
                             if (kitchen.isEmpty)
-                              _empty('No matched preparing-to-ready records were found. New records will appear as staff use the kitchen workflow.')
+                              _empty(
+                                  'No matched preparing-to-ready records were found. New records will appear as staff use the kitchen workflow.')
                             else
                               ...kitchen.map((item) {
-                                final row = Map<String, dynamic>.from(item as Map);
+                                final row =
+                                    Map<String, dynamic>.from(item as Map);
                                 final average = row['averagePrepMinutes'];
                                 return Card(
                                   child: ListTile(
-                                    title: Text(row['employeeName']?.toString() ?? 'Kitchen staff'),
+                                    title: Text(
+                                        row['employeeName']?.toString() ??
+                                            'Kitchen staff'),
                                     subtitle: Text(
                                       'Ready tickets: ${row['readyTickets']} · Measured tickets: ${row['measuredTickets']}',
                                     ),
-                                    trailing: Text(average == null ? 'N/A' : '${average} min'),
+                                    trailing: Text(average == null
+                                        ? 'N/A'
+                                        : '$average min'),
                                   ),
                                 );
                               }),

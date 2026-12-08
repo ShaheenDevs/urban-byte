@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import '../../../app/app.locator.dart';
 import '../../../services/operations_service.dart';
@@ -255,19 +257,20 @@ class RoleDashboardPlaceholder extends StatelessWidget {
                   ),
                 ),
               ),
-
             if (permissions.contains('reports.view'))
               Card(
                 child: ListTile(
-                  leading: const CircleAvatar(
-                      child: Icon(Icons.groups_2_outlined)),
+                  leading:
+                      const CircleAvatar(child: Icon(Icons.groups_2_outlined)),
                   title: const Text('Employee Productivity'),
                   subtitle: const Text(
                       'Waiter sales, order outcomes and kitchen preparation performance'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                        builder: (_) => EmployeeProductivityView(canManageTargets: permissions.contains('reports.targets.manage'))),
+                        builder: (_) => EmployeeProductivityView(
+                            canManageTargets: permissions
+                                .contains('reports.targets.manage'))),
                   ),
                 ),
               ),
@@ -576,8 +579,9 @@ class _DashboardSummaryPanelState extends State<DashboardSummaryPanel> {
     DateTime end = today;
     String? startTime;
     String? endTime;
-    if (value == 'Week')
+    if (value == 'Week') {
       start = today.subtract(Duration(days: today.weekday - 1));
+    }
     if (value == 'Month') start = DateTime(today.year, today.month, 1);
     if (value == 'Year') start = DateTime(today.year, 1, 1);
     if (value == 'Custom') {
@@ -608,9 +612,10 @@ class _DashboardSummaryPanelState extends State<DashboardSummaryPanel> {
           int.parse(startParts[0]) * 60 + int.parse(startParts[1]);
       final endMinutes = int.parse(endParts[0]) * 60 + int.parse(endParts[1]);
       if (startMinutes >= endMinutes) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
               content: Text('End time must be after start time.')));
+        }
         return;
       }
     }

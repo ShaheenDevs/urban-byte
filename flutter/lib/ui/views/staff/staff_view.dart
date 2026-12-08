@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:stacked/stacked.dart';
 import '../../../services/staff_service.dart';
@@ -282,9 +284,10 @@ class StaffView extends StackedView<StaffViewModel> {
     for (final item in (user['permissionOverrides'] as List? ?? const [])) {
       final key = (item as Map)['key']?.toString();
       final match = permissions.where((p) => p['permissionKey'] == key);
-      if (match.isNotEmpty)
+      if (match.isNotEmpty) {
         existing[int.parse(match.first['id'].toString())] =
             item['effect'].toString();
+      }
     }
     await showDialog<void>(
       context: context,
@@ -437,8 +440,9 @@ class StaffView extends StackedView<StaffViewModel> {
                                       ...branches.map((branch) {
                                         final id = int.tryParse(
                                             branch['id'].toString());
-                                        if (id == null)
+                                        if (id == null) {
                                           return const SizedBox.shrink();
+                                        }
                                         return CheckboxListTile(
                                           value: selectedBranches.contains(id),
                                           title: Text(branch['name'] ??
@@ -458,8 +462,9 @@ class StaffView extends StackedView<StaffViewModel> {
                                       ...roles.map((r) {
                                         final id =
                                             int.tryParse(r['id'].toString());
-                                        if (id == null)
+                                        if (id == null) {
                                           return const SizedBox.shrink();
+                                        }
                                         return CheckboxListTile(
                                             value: selected.contains(id),
                                             title: Text(r['name'] ??

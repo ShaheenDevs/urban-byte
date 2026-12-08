@@ -34,8 +34,9 @@ class AiAgentService {
   Future<dynamic> _request(String method, String path,
       {Map<String, dynamic>? body}) async {
     final token = await _storage.read(key: 'access_token');
-    if (token == null || token.isEmpty)
+    if (token == null || token.isEmpty) {
       throw const AiAgentException('Please sign in again.');
+    }
     final uri = Uri.parse(apiBaseUrl + path);
     final headers = {
       'Authorization': 'Bearer $token',
@@ -55,9 +56,10 @@ class AiAgentService {
     }
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
-        data['success'] != true)
+        data['success'] != true) {
       throw AiAgentException(
           data['message'] as String? ?? 'AI request failed.');
+    }
     return data['data'];
   }
 

@@ -32,9 +32,10 @@ class _PaymentVerificationViewState extends State<PaymentVerificationView> {
           .showSnackBar(const SnackBar(content: Text('Payment verified.')));
       setState(_reload);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -50,17 +51,20 @@ class _PaymentVerificationViewState extends State<PaymentVerificationView> {
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: _future,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting)
+            if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
-            if (snapshot.hasError)
+            }
+            if (snapshot.hasError) {
               return Center(
                   child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(snapshot.error.toString(),
                           textAlign: TextAlign.center)));
+            }
             final payments = snapshot.data ?? [];
-            if (payments.isEmpty)
+            if (payments.isEmpty) {
               return const Center(child: Text('No pending payments.'));
+            }
             return ListView.separated(
               padding: const EdgeInsets.all(12),
               itemCount: payments.length,

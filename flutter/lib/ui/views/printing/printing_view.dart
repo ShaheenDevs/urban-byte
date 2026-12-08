@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:stacked/stacked.dart';
 import '../../../services/printing_service.dart';
@@ -82,8 +84,9 @@ class PrintingView extends StackedView<PrintingViewModel> {
                                                   child: const Text('Delete')),
                                             ],
                                           ));
-                                  if (yes == true)
+                                  if (yes == true) {
                                     await vm.deletePrinter(p['id'].toString());
+                                  }
                                 },
                                 icon: const Icon(Icons.delete_outline),
                               ),
@@ -177,14 +180,18 @@ class PrintingView extends StackedView<PrintingViewModel> {
           paired = devices;
           scanning = false;
           if (selectedMac != null &&
-              !paired.any((d) => d['mac'] == selectedMac)) selectedMac = null;
-          if (selectedMac == null && paired.length == 1)
+              !paired.any((d) => d['mac'] == selectedMac)) {
+            selectedMac = null;
+          }
+          if (selectedMac == null && paired.length == 1) {
             selectedMac = paired.first['mac'];
+          }
           if (selectedMac != null) {
             device.text = selectedMac!;
             final found = paired.where((d) => d['mac'] == selectedMac);
-            if (found.isNotEmpty && name.text.trim().isEmpty)
+            if (found.isNotEmpty && name.text.trim().isEmpty) {
               name.text = found.first['name'] ?? '';
+            }
           }
         });
       } catch (e) {
@@ -210,7 +217,7 @@ class PrintingView extends StackedView<PrintingViewModel> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: 'Branch ID')),
               DropdownButtonFormField<String>(
-                value: connection,
+                initialValue: connection,
                 decoration: const InputDecoration(labelText: 'Connection'),
                 items: const [
                   DropdownMenuItem(value: 'network', child: Text('Network')),
@@ -243,7 +250,7 @@ class PrintingView extends StackedView<PrintingViewModel> {
                   ),
                 ]),
                 DropdownButtonFormField<String>(
-                  value: paired.any((d) => d['mac'] == selectedMac)
+                  initialValue: paired.any((d) => d['mac'] == selectedMac)
                       ? selectedMac
                       : null,
                   isExpanded: true,
@@ -261,8 +268,9 @@ class PrintingView extends StackedView<PrintingViewModel> {
                     selectedMac = v;
                     device.text = v ?? '';
                     final found = paired.where((d) => d['mac'] == v);
-                    if (found.isNotEmpty)
+                    if (found.isNotEmpty) {
                       name.text = found.first['name'] ?? name.text;
+                    }
                   }),
                 ),
                 if (scanError != null)
@@ -282,7 +290,7 @@ class PrintingView extends StackedView<PrintingViewModel> {
                       child: Text('MAC: $selectedMac')),
               ],
               DropdownButtonFormField<String>(
-                value: width,
+                initialValue: width,
                 decoration: const InputDecoration(labelText: 'Paper width'),
                 items: const [
                   DropdownMenuItem(value: '58mm', child: Text('58mm')),
@@ -291,7 +299,7 @@ class PrintingView extends StackedView<PrintingViewModel> {
                 onChanged: (v) => setState(() => width = v ?? width),
               ),
               DropdownButtonFormField<String>(
-                value: purpose,
+                initialValue: purpose,
                 decoration: const InputDecoration(labelText: 'Purpose'),
                 items: const [
                   DropdownMenuItem(value: 'receipt', child: Text('Receipt')),
@@ -392,11 +400,12 @@ class PrintingView extends StackedView<PrintingViewModel> {
               onPressed: () async {
                 Navigator.pop(dialogContext);
                 final ok = await vm.testPrint(printer);
-                if (context.mounted)
+                if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                       content: Text(ok
                           ? 'Printer test completed.'
                           : vm.loadingError ?? 'Printer test failed.')));
+                }
               },
               icon: const Icon(Icons.print),
               label: const Text('Test printer'),
@@ -429,8 +438,9 @@ class PrintingView extends StackedView<PrintingViewModel> {
                                 child: const Text('Delete')),
                           ],
                         ));
-                if (confirmed == true)
+                if (confirmed == true) {
                   await vm.deletePrinter(printer['id'].toString());
+                }
               },
               icon: const Icon(Icons.delete_outline),
               label: const Text('Delete'),

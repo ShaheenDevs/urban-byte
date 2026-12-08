@@ -335,7 +335,7 @@ class FinancialReportViewModel extends BaseViewModel {
           branchId: branchId);
       final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
       final extension = format == 'csv' ? 'csv' : 'pdf';
-      final fileName = 'urban_byte_${report}_${stamp}.$extension';
+      final fileName = 'urban_byte_${report}_$stamp.$extension';
       final location = await saveBytes(
         bytes,
         fileName,

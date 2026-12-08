@@ -71,7 +71,7 @@ class _PurchasesViewState extends State<PurchasesView> {
                           child:
                               Column(mainAxisSize: MainAxisSize.min, children: [
                         DropdownButtonFormField<String>(
-                            value: branch,
+                            initialValue: branch,
                             decoration:
                                 const InputDecoration(labelText: 'Branch'),
                             items: _branches
@@ -82,7 +82,7 @@ class _PurchasesViewState extends State<PurchasesView> {
                               if (v != null) setD(() => branch = v);
                             }),
                         DropdownButtonFormField<String?>(
-                            value: supplierId,
+                            initialValue: supplierId,
                             decoration: const InputDecoration(
                                 labelText: 'Supplier (optional)'),
                             items: [
@@ -95,7 +95,7 @@ class _PurchasesViewState extends State<PurchasesView> {
                             ],
                             onChanged: (v) => setD(() => supplierId = v)),
                         DropdownButtonFormField<InventoryItem>(
-                            value: selected,
+                            initialValue: selected,
                             decoration: const InputDecoration(
                                 labelText: 'Inventory item'),
                             items: _items
@@ -123,8 +123,9 @@ class _PurchasesViewState extends State<PurchasesView> {
                             onPressed: () {
                               final q = double.tryParse(qty.text),
                                   c = double.tryParse(cost.text);
-                              if (q == null || q <= 0 || c == null || c < 0)
+                              if (q == null || q <= 0 || c == null || c < 0) {
                                 return;
+                              }
                               setD(() => lines.add({
                                     'inventoryItemId': int.parse(selected.id),
                                     'quantity': q,
@@ -203,7 +204,7 @@ class _PurchasesViewState extends State<PurchasesView> {
                           decoration:
                               const InputDecoration(labelText: 'Amount (PKR)')),
                       DropdownButtonFormField<String>(
-                          value: method,
+                          initialValue: method,
                           items: const [
                             DropdownMenuItem(
                                 value: 'cash', child: Text('Cash')),

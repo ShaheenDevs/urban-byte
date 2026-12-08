@@ -124,9 +124,10 @@ class _RestaurantSettingsViewState extends State<RestaurantSettingsView> {
         'deliveryPerKmFee': double.tryParse(_deliveryPerKmFee.text) ?? 0,
         'deliveryFreeRadiusKm': double.tryParse(_deliveryFreeRadius.text) ?? 0,
       });
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Restaurant settings saved.')));
+      }
     } catch (e) {
       _error = e.toString();
     }
@@ -153,12 +154,13 @@ class _RestaurantSettingsViewState extends State<RestaurantSettingsView> {
                     child: const Text('Add'))
               ],
             ));
-    if (ok == true && name.text.trim().isNotEmpty)
+    if (ok == true && name.text.trim().isNotEmpty) {
       setState(() => _tables.add({
             'id': 'table_${DateTime.now().microsecondsSinceEpoch}',
             'name': name.text.trim(),
             'isActive': true
           }));
+    }
     // name.dispose();
   }
 
@@ -189,9 +191,10 @@ class _RestaurantSettingsViewState extends State<RestaurantSettingsView> {
           .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
           .replaceAll(RegExp(r'^_|_$'), '');
       if (_orderTypes.any((e) => e['key'] == key)) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('This order type already exists.')));
+        }
       } else {
         setState(() => _orderTypes.add({'key': key, 'name': name.text.trim()}));
       }
@@ -223,8 +226,9 @@ class _RestaurantSettingsViewState extends State<RestaurantSettingsView> {
     final categories = <String, String>{};
     for (final p in _products) {
       final category = p['category'];
-      if (category is Map && category['id'] != null)
+      if (category is Map && category['id'] != null) {
         categories[category['id'].toString()] = category['name'].toString();
+      }
     }
     final saved = await showDialog<bool>(
         context: context,
@@ -248,7 +252,7 @@ class _RestaurantSettingsViewState extends State<RestaurantSettingsView> {
                                         'Group name (e.g. Kitchen, Pizza, Drinks)')),
                             const SizedBox(height: 12),
                             DropdownButtonFormField<String>(
-                              value: activePrinters.any(
+                              initialValue: activePrinters.any(
                                       (p) => p['id'].toString() == printerId)
                                   ? printerId
                                   : null,
@@ -407,7 +411,7 @@ class _RestaurantSettingsViewState extends State<RestaurantSettingsView> {
                 const Text(
                     'This rider is preselected in POS for delivery orders. Waiters can choose another rider when creating an order.'),
                 DropdownButtonFormField<String?>(
-                  value: _deliveryDrivers.any(
+                  initialValue: _deliveryDrivers.any(
                           (d) => d['id'].toString() == _defaultDeliveryUserId)
                       ? _defaultDeliveryUserId
                       : null,

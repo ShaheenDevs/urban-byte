@@ -49,11 +49,12 @@ class _ExpensesViewState extends State<ExpensesView> {
         _loading = false;
       });
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = e.toString();
           _loading = false;
         });
+      }
     }
   }
 
@@ -116,7 +117,7 @@ class _ExpensesViewState extends State<ExpensesView> {
                           child:
                               Column(mainAxisSize: MainAxisSize.min, children: [
                         DropdownButtonFormField<String>(
-                            value: branch,
+                            initialValue: branch,
                             decoration:
                                 const InputDecoration(labelText: 'Branch'),
                             items: _branches
@@ -127,7 +128,7 @@ class _ExpensesViewState extends State<ExpensesView> {
                               if (v != null) setStateDialog(() => branch = v);
                             }),
                         DropdownButtonFormField<String>(
-                            value: category,
+                            initialValue: category,
                             decoration:
                                 const InputDecoration(labelText: 'Category'),
                             items: const [
@@ -164,7 +165,7 @@ class _ExpensesViewState extends State<ExpensesView> {
                             decoration: const InputDecoration(
                                 labelText: 'Amount (PKR)')),
                         DropdownButtonFormField<String>(
-                            value: method,
+                            initialValue: method,
                             decoration: const InputDecoration(
                                 labelText: 'Payment method'),
                             items: const [
@@ -295,7 +296,7 @@ class _ExpensesViewState extends State<ExpensesView> {
             child: Column(
               children: [
                 DropdownButtonFormField<String?>(
-                  value: _branchId,
+                  initialValue: _branchId,
                   decoration: const InputDecoration(labelText: 'Branch filter'),
                   items: [
                     const DropdownMenuItem<String?>(
@@ -345,7 +346,7 @@ class _ExpensesViewState extends State<ExpensesView> {
                   ),
                 ),
                 DropdownButtonFormField<String>(
-                  value: _status,
+                  initialValue: _status,
                   decoration:
                       const InputDecoration(labelText: 'Expense status'),
                   items: const [

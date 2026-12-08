@@ -52,11 +52,7 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
   }
 
   String _date(DateTime d) =>
-      d.year.toString().padLeft(4, '0') +
-      '-' +
-      d.month.toString().padLeft(2, '0') +
-      '-' +
-      d.day.toString().padLeft(2, '0');
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Future<void> _load() async {
     setState(() {
@@ -163,7 +159,7 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
               child: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   DropdownButtonFormField<String>(
-                    value: branch,
+                    initialValue: branch,
                     decoration: const InputDecoration(labelText: 'Branch'),
                     items: _branches
                         .map((b) => DropdownMenuItem(
@@ -175,7 +171,7 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                     },
                   ),
                   DropdownButtonFormField<String>(
-                    value: type,
+                    initialValue: type,
                     decoration: const InputDecoration(labelText: 'Leave type'),
                     items: const [
                       DropdownMenuItem(
@@ -201,11 +197,12 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                                   .subtract(const Duration(days: 1)),
                               lastDate: DateTime.now()
                                   .add(const Duration(days: 365)));
-                          if (picked != null)
+                          if (picked != null) {
                             setDialogState(() {
                               start = picked;
                               if (end.isBefore(start)) end = start;
                             });
+                          }
                         }),
                   ),
                   ListTile(
@@ -221,8 +218,9 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                               firstDate: start,
                               lastDate: DateTime.now()
                                   .add(const Duration(days: 365)));
-                          if (picked != null)
+                          if (picked != null) {
                             setDialogState(() => end = picked);
+                          }
                         }),
                   ),
                   TextFormField(
@@ -242,8 +240,9 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                 child: const Text('Cancel')),
             FilledButton(
                 onPressed: () {
-                  if (form.currentState?.validate() == true)
+                  if (form.currentState?.validate() == true) {
                     Navigator.pop(dialogContext, true);
+                  }
                 },
                 child: const Text('Submit request')),
           ],
@@ -304,20 +303,16 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                                       const Chip(
                                           avatar: Icon(Icons.timer),
                                           label: Text('Currently checked in')),
-                                      Text('Since ' +
-                                          (_current!['checkInAt']?.toString() ??
-                                              '')),
-                                      Text('Branch: ' +
-                                          (((_current!['branch']
-                                                      as Map?)?['name'])
-                                                  ?.toString() ??
-                                              '')),
+                                      Text(
+                                          'Since ${_current!['checkInAt']?.toString() ?? ''}'),
+                                      Text(
+                                          'Branch: ${((_current!['branch'] as Map?)?['name'])?.toString() ?? ''}'),
                                     ] else ...[
                                       const Text(
                                           'You are currently checked out.'),
                                       if (_branches.isNotEmpty)
                                         DropdownButtonFormField<String>(
-                                          value: _branchId,
+                                          initialValue: _branchId,
                                           decoration: const InputDecoration(
                                               labelText: 'Check-in branch'),
                                           items: _branches
@@ -407,15 +402,10 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                             child: ListTile(
                                 leading:
                                     const Icon(Icons.event_available_outlined),
-                                title: Text(s['shiftDate'].toString() +
-                                    ' • ' +
-                                    s['startTime'].toString() +
-                                    ' - ' +
-                                    s['endTime'].toString()),
-                                subtitle: Text((b['name'] ?? 'Branch')
-                                        .toString() +
-                                    ' • ' +
-                                    (s['status'] ?? 'scheduled').toString())));
+                                title: Text(
+                                    '${s['shiftDate']} • ${s['startTime']} - ${s['endTime']}'),
+                                subtitle: Text(
+                                    '${b['name'] ?? 'Branch'} • ${s['status'] ?? 'scheduled'}')));
                       }),
                       const SizedBox(height: 12),
                       Row(children: [
@@ -431,14 +421,10 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                       ..._leaves.map((l) => Card(
                           child: ListTile(
                               leading: const Icon(Icons.beach_access_outlined),
-                              title: Text(l['startDate'].toString() +
-                                  ' to ' +
-                                  l['endDate'].toString() +
-                                  ' • ' +
-                                  l['leaveType'].toString()),
-                              subtitle: Text((l['reason'] ?? '').toString() +
-                                  ' • ' +
-                                  (l['status'] ?? 'pending').toString()),
+                              title: Text(
+                                  '${l['startDate']} to ${l['endDate']} • ${l['leaveType']}'),
+                              subtitle: Text(
+                                  '${l['reason'] ?? ''} • ${l['status'] ?? 'pending'}'),
                               isThreeLine: true))),
                       Text('My salary',
                           style: Theme.of(context).textTheme.titleLarge),
@@ -448,14 +434,10 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                                   Icons.account_balance_wallet_outlined),
                               title: Text(salary.isEmpty
                                   ? 'Salary not configured'
-                                  : (salary['salaryType'].toString() +
-                                      ' salary')),
+                                  : ('${salary['salaryType']} salary')),
                               subtitle: Text(salary.isEmpty
                                   ? 'Contact your manager for salary settings.'
-                                  : 'Base PKR ' +
-                                      salary['baseSalary'].toString() +
-                                      ' • Allowances PKR ' +
-                                      salary['monthlyAllowances'].toString()))),
+                                  : 'Base PKR ${salary['baseSalary']} • Allowances PKR ${salary['monthlyAllowances']}'))),
                       Text('My payslips',
                           style: Theme.of(context).textTheme.titleLarge),
                       if (_records.isEmpty)
@@ -463,15 +445,10 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                       ..._records.map((r) => Card(
                           child: ListTile(
                               leading: const Icon(Icons.receipt_long_outlined),
-                              title: Text(r['periodMonth'].toString() +
-                                  ' • PKR ' +
-                                  r['netAmount'].toString()),
-                              subtitle: Text('Status: ' +
-                                  r['status'].toString() +
-                                  ' • Present ' +
-                                  r['presentDays'].toString() +
-                                  ' • Absent ' +
-                                  r['absentDays'].toString()),
+                              title: Text(
+                                  '${r['periodMonth']} • PKR ${r['netAmount']}'),
+                              subtitle: Text(
+                                  'Status: ${r['status']} • Present ${r['presentDays']} • Absent ${r['absentDays']}'),
                               isThreeLine: true))),
                       Text('My salary advances',
                           style: Theme.of(context).textTheme.titleLarge),
@@ -482,15 +459,10 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                         return Card(
                             child: ListTile(
                                 leading: const Icon(Icons.savings_outlined),
-                                title: Text('PKR ' +
-                                    a['amount'].toString() +
-                                    ' • Balance PKR ' +
-                                    a['balance'].toString()),
-                                subtitle: Text((a['purpose'] ?? '').toString() +
-                                    ' • ' +
-                                    (b['name'] ?? 'Branch').toString() +
-                                    ' • ' +
-                                    a['status'].toString()),
+                                title: Text(
+                                    'PKR ${a['amount']} • Balance PKR ${a['balance']}'),
+                                subtitle: Text(
+                                    '${a['purpose'] ?? ''} • ${b['name'] ?? 'Branch'} • ${a['status']}'),
                                 isThreeLine: true));
                       }),
                       if (_repayments.isNotEmpty) ...[
@@ -498,12 +470,9 @@ class _EmployeeSelfServiceViewState extends State<EmployeeSelfServiceView> {
                             style: Theme.of(context).textTheme.titleLarge),
                         ..._repayments.map((r) => ListTile(
                             leading: const Icon(Icons.history),
-                            title: Text('PKR ' + r['amount'].toString()),
-                            subtitle: Text('Advance: ' +
-                                (((r['advance'] as Map?)?['purpose']) ?? '')
-                                    .toString() +
-                                ' • Payroll #' +
-                                r['payrollRecordId'].toString()))),
+                            title: Text('PKR ${r['amount']}'),
+                            subtitle: Text(
+                                'Advance: ${((r['advance'] as Map?)?['purpose']) ?? ''} • Payroll #${r['payrollRecordId']}'))),
                       ],
                     ],
                   ),

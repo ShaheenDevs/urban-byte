@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:stacked/stacked.dart';
@@ -83,11 +85,14 @@ class RestaurantOperationsViewModel extends BaseViewModel {
   bool get canKitchen => permissions.contains('kitchen.orders.view');
   bool get canAssignWaiter => permissions.contains('orders.assign');
   bool get canAssignKitchen => permissions.contains('kitchen.orders.assign');
-  List<Map<String, dynamic>> staffForRole(String role, String branch) => staff.where((person) {
-    final roles = person['roles'] as List? ?? [];
-    final assignedBranches = person['branches'] as List? ?? [];
-    return person['isActive'] != false && roles.any((r) => r is Map && r['slug'] == role) && assignedBranches.any((b) => b is Map && '${b['id']}' == branch);
-  }).toList();
+  List<Map<String, dynamic>> staffForRole(String role, String branch) =>
+      staff.where((person) {
+        final roles = person['roles'] as List? ?? [];
+        final assignedBranches = person['branches'] as List? ?? [];
+        return person['isActive'] != false &&
+            roles.any((r) => r is Map && r['slug'] == role) &&
+            assignedBranches.any((b) => b is Map && '${b['id']}' == branch);
+      }).toList();
   Future<void> load() async {
     setBusy(true);
     loadError = null;
@@ -230,13 +235,15 @@ class _Orders extends StatelessWidget {
       ];
       await printing.printBluetoothText(
           bluetooth.first['deviceIdentifier'].toString(), lines.join('\n'));
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Paid bill printed.')));
+      }
     } catch (e) {
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('Payment saved, but bill printing failed: $e')));
+      }
     }
   }
 
@@ -254,7 +261,7 @@ class _Orders extends StatelessWidget {
                   content: Column(mainAxisSize: MainAxisSize.min, children: [
                     Text('Remaining: PKR ${due.toStringAsFixed(2)}'),
                     DropdownButtonFormField<String>(
-                        value: method,
+                        initialValue: method,
                         decoration:
                             const InputDecoration(labelText: 'Payment method'),
                         items: const [
@@ -298,9 +305,10 @@ class _Orders extends StatelessWidget {
     }
     final value = double.tryParse(amount.text.trim());
     if (value == null || value <= 0 || value > due) {
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Enter an amount within the remaining balance.')));
+      }
       amount.dispose();
       reference.dispose();
       return;
@@ -321,16 +329,18 @@ class _Orders extends StatelessWidget {
           payment['status'] == 'verified' && paidBefore + value >= total;
       await vm.load();
       if (fullyPaid) await _printPaidBill(context, order);
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(payment['status'] == 'verified'
               ? 'Payment received and verified.'
               : 'Payment recorded as pending. An authorized user must verify it.'),
         ));
+      }
     } catch (e) {
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     }
     amount.dispose();
     reference.dispose();
@@ -422,8 +432,12 @@ class _Orders extends StatelessWidget {
                             }),
                             if (vm.canAssignWaiter)
                               DropdownButtonFormField<String>(
-                                value: vm.staffForRole('waiter', '${o['branchId']}')
-                                        .any((person) => '${person['id']}' == '${o['assignedWaiterUserId'] ?? ''}')
+                                initialValue: vm
+                                        .staffForRole(
+                                            'waiter', '${o['branchId']}')
+                                        .any((person) =>
+                                            '${person['id']}' ==
+                                            '${o['assignedWaiterUserId'] ?? ''}')
                                     ? '${o['assignedWaiterUserId']}'
                                     : null,
                                 decoration: const InputDecoration(
@@ -431,7 +445,8 @@ class _Orders extends StatelessWidget {
                                   isDense: true,
                                 ),
                                 hint: const Text('Select waiter'),
-                                items: vm.staffForRole('waiter', '${o['branchId']}')
+                                items: vm
+                                    .staffForRole('waiter', '${o['branchId']}')
                                     .map((person) => DropdownMenuItem<String>(
                                           value: '${person['id']}',
                                           child: Text('${person['name']}'),
@@ -440,7 +455,9 @@ class _Orders extends StatelessWidget {
                                 onChanged: vm.isBusy
                                     ? null
                                     : (value) {
-                                        if (value != null) vm.assignWaiter(id, value);
+                                        if (value != null) {
+                                          vm.assignWaiter(id, value);
+                                        }
                                       },
                               ),
                             Text(items
@@ -552,7 +569,7 @@ class _KitchenState extends State<_Kitchen> {
             child: ListView(padding: const EdgeInsets.all(12), children: [
               if (vm.branches.isNotEmpty)
                 DropdownButtonFormField<String>(
-                    value: vm.branchId,
+                    initialValue: vm.branchId,
                     decoration:
                         const InputDecoration(labelText: 'Kitchen branch'),
                     items: vm.branches
@@ -587,8 +604,12 @@ class _KitchenState extends State<_Kitchen> {
                                 Text('Customer: ${order['customerName']}'),
                               if (vm.canAssignKitchen && status != 'ready')
                                 DropdownButtonFormField<String>(
-                                  value: vm.staffForRole('kitchen', '${t['branchId']}')
-                                          .any((person) => '${person['id']}' == '${t['assignedToUserId'] ?? ''}')
+                                  initialValue: vm
+                                          .staffForRole(
+                                              'kitchen', '${t['branchId']}')
+                                          .any((person) =>
+                                              '${person['id']}' ==
+                                              '${t['assignedToUserId'] ?? ''}')
                                       ? '${t['assignedToUserId']}'
                                       : null,
                                   decoration: const InputDecoration(
@@ -596,7 +617,9 @@ class _KitchenState extends State<_Kitchen> {
                                     isDense: true,
                                   ),
                                   hint: const Text('Assign kitchen staff'),
-                                  items: vm.staffForRole('kitchen', '${t['branchId']}')
+                                  items: vm
+                                      .staffForRole(
+                                          'kitchen', '${t['branchId']}')
                                       .map((person) => DropdownMenuItem<String>(
                                             value: '${person['id']}',
                                             child: Text('${person['name']}'),
@@ -605,7 +628,9 @@ class _KitchenState extends State<_Kitchen> {
                                   onChanged: vm.isBusy
                                       ? null
                                       : (value) {
-                                          if (value != null) vm.assignKitchenEmployee(id, value);
+                                          if (value != null) {
+                                            vm.assignKitchenEmployee(id, value);
+                                          }
                                         },
                                 ),
                               if (order['notes'] != null &&
@@ -704,7 +729,7 @@ class _NewOrderState extends State<_NewOrder> {
         const Text('No active branch is available.')
       else ...[
         DropdownButtonFormField<String>(
-            value: vm.branchId,
+            initialValue: vm.branchId,
             decoration: const InputDecoration(labelText: 'Branch'),
             items: vm.branches
                 .map((b) =>
@@ -712,7 +737,7 @@ class _NewOrderState extends State<_NewOrder> {
                 .toList(),
             onChanged: (v) => setState(() => vm.branchId = v ?? vm.branchId)),
         DropdownButtonFormField<String>(
-            value: type,
+            initialValue: type,
             decoration: const InputDecoration(labelText: 'Order type'),
             items: const [
               DropdownMenuItem(value: 'takeaway', child: Text('Takeaway')),

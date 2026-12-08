@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import '../../../app/app.locator.dart';
 import '../../../services/operations_service.dart';
@@ -334,7 +336,7 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: method,
+                  initialValue: method,
                   decoration:
                       const InputDecoration(labelText: 'Payment method'),
                   items: const [
@@ -393,10 +395,11 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
                         if (dialogContext.mounted) Navigator.pop(dialogContext);
                         if (!mounted) return;
                         await _load();
-                        if (mounted)
+                        if (mounted) {
                           _message(verified
                               ? 'Payment received and verified.'
                               : 'Payment recorded as pending verification.');
+                        }
                       } catch (error) {
                         if (dialogContext.mounted) {
                           setDialogState(() => saving = false);

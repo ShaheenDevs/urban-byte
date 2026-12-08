@@ -14,8 +14,9 @@ class PaymentService {
   Future<List<Map<String, dynamic>>> list(
       {String? status, String? branchId}) async {
     final token = await _storage.read(key: 'access_token');
-    if (token == null || token.isEmpty)
+    if (token == null || token.isEmpty) {
       throw Exception('Please sign in again.');
+    }
     final query = <String, String>{
       if (status != null) 'status': status,
       if (branchId != null) 'branchId': branchId
@@ -27,9 +28,10 @@ class PaymentService {
     final payload = jsonDecode(response.body) as Map<String, dynamic>;
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
-        payload['success'] != true)
+        payload['success'] != true) {
       throw Exception(
           payload['message']?.toString() ?? 'Unable to load payments.');
+    }
     final data = payload['data'];
     if (data is! List) throw Exception('Invalid payments response.');
     return data.map((item) => Map<String, dynamic>.from(item as Map)).toList();
@@ -37,8 +39,9 @@ class PaymentService {
 
   Future<Map<String, dynamic>> verify(String paymentId) async {
     final token = await _storage.read(key: 'access_token');
-    if (token == null || token.isEmpty)
+    if (token == null || token.isEmpty) {
       throw Exception('Please sign in again.');
+    }
     final response = await _client
         .post(Uri.parse('$apiBaseUrl/payments/$paymentId/verify'), headers: {
       'Authorization': 'Bearer $token',
@@ -47,9 +50,10 @@ class PaymentService {
     final payload = jsonDecode(response.body) as Map<String, dynamic>;
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
-        payload['success'] != true)
+        payload['success'] != true) {
       throw Exception(
           payload['message']?.toString() ?? 'Unable to verify payment.');
+    }
     return Map<String, dynamic>.from(payload['data'] as Map);
   }
 
@@ -84,8 +88,9 @@ class PaymentService {
     bool markReceived = false,
   }) async {
     final token = await _storage.read(key: 'access_token');
-    if (token == null || token.isEmpty)
+    if (token == null || token.isEmpty) {
       throw Exception('Please sign in again.');
+    }
     final response = await _client.post(
       Uri.parse('$apiBaseUrl/payments'),
       headers: {

@@ -28,7 +28,7 @@ class PrintingService {
       if (branchId != null) 'branchId': branchId,
       if (status != null) 'status': status
     };
-    final suffix = query.isEmpty ? '' : '?' + Uri(queryParameters: query).query;
+    final suffix = query.isEmpty ? '' : '?${Uri(queryParameters: query).query}';
     return _list(await _request('GET', '/printing/jobs$suffix'));
   }
 

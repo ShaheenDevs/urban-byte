@@ -35,16 +35,18 @@ class _PayrollViewState extends State<PayrollView> {
   }
 
   Future<void> _load() async {
-    if (mounted)
+    if (mounted) {
       setState(() {
         _loading = true;
         _error = null;
       });
+    }
     try {
       _branches = await _inventory.branches();
       _employees = await _staff.getStaff(active: true);
-      if (_branchId == null && _branches.length == 1)
+      if (_branchId == null && _branches.length == 1) {
         _branchId = _branches.first.id;
+      }
       if (_branchId == null) {
         _salaries = [];
         _records = [];
@@ -131,7 +133,7 @@ class _PayrollViewState extends State<PayrollView> {
               child: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   DropdownButtonFormField<String>(
-                    value: employeeId,
+                    initialValue: employeeId,
                     decoration: const InputDecoration(labelText: 'Employee'),
                     items: _employees
                         .map((e) => DropdownMenuItem(
@@ -143,7 +145,7 @@ class _PayrollViewState extends State<PayrollView> {
                     validator: (v) => v == null ? 'Select employee' : null,
                   ),
                   DropdownButtonFormField<String>(
-                    value: salaryType,
+                    initialValue: salaryType,
                     decoration: const InputDecoration(labelText: 'Salary type'),
                     items: const [
                       DropdownMenuItem(
@@ -228,7 +230,7 @@ class _PayrollViewState extends State<PayrollView> {
               child: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   DropdownButtonFormField<String>(
-                    value: employeeId,
+                    initialValue: employeeId,
                     decoration: const InputDecoration(labelText: 'Employee'),
                     items: _employees
                         .map((e) => DropdownMenuItem(
@@ -337,8 +339,9 @@ class _PayrollViewState extends State<PayrollView> {
               child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
-              if (form.currentState?.validate() == true)
+              if (form.currentState?.validate() == true) {
                 Navigator.pop(dialogContext, true);
+              }
             },
             child: const Text('Save'),
           ),
@@ -369,7 +372,7 @@ class _PayrollViewState extends State<PayrollView> {
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Record salary payment'),
           content: DropdownButtonFormField<String>(
-            value: method,
+            initialValue: method,
             items: const [
               DropdownMenuItem(value: 'cash', child: Text('Cash')),
               DropdownMenuItem(
@@ -437,7 +440,7 @@ class _PayrollViewState extends State<PayrollView> {
                   padding: const EdgeInsets.all(16),
                   children: [
                     DropdownButtonFormField<String>(
-                      value: _branchId,
+                      initialValue: _branchId,
                       decoration: const InputDecoration(labelText: 'Branch'),
                       items: _branches
                           .map((b) => DropdownMenuItem(

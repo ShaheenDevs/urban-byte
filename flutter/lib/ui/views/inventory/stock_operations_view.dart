@@ -99,7 +99,7 @@ class _Purchases extends StatelessWidget {
       ListView(padding: const EdgeInsets.all(16), children: [
         if (vm.loadError != null) Text(vm.loadError!),
         DropdownButtonFormField<String>(
-            value: vm.branchId.isEmpty ? null : vm.branchId,
+            initialValue: vm.branchId.isEmpty ? null : vm.branchId,
             decoration: const InputDecoration(labelText: 'Branch'),
             items: vm.branches
                 .map((b) => DropdownMenuItem(value: b.id, child: Text(b.name)))
@@ -148,7 +148,7 @@ class _Purchases extends StatelessWidget {
                     title: const Text('Purchase draft'),
                     content: Column(mainAxisSize: MainAxisSize.min, children: [
                       DropdownButtonFormField<String>(
-                          value: supplier,
+                          initialValue: supplier,
                           decoration:
                               const InputDecoration(labelText: 'Supplier'),
                           items: vm.suppliers
@@ -158,7 +158,7 @@ class _Purchases extends StatelessWidget {
                               .toList(),
                           onChanged: (v) => set(() => supplier = v)),
                       DropdownButtonFormField<String>(
-                          value: item,
+                          initialValue: item,
                           decoration: const InputDecoration(
                               labelText: 'Inventory item'),
                           items: vm.items
@@ -410,7 +410,7 @@ class _Suppliers extends StatelessWidget {
                               labelText:
                                   'Amount (max PKR ${due.toStringAsFixed(2)})')),
                       DropdownButtonFormField<String>(
-                          value: method,
+                          initialValue: method,
                           decoration:
                               const InputDecoration(labelText: 'Method'),
                           items: const [
@@ -495,7 +495,7 @@ class _Recipes extends StatelessWidget {
                           decoration: const InputDecoration(
                               labelText: 'Yield quantity')),
                       DropdownButtonFormField<String>(
-                          value: item,
+                          initialValue: item,
                           decoration:
                               const InputDecoration(labelText: 'Ingredient'),
                           items: ingredients

@@ -34,7 +34,7 @@ class InventoryView extends StackedView<InventoryViewModel> {
               ]),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: vm.branchId.isEmpty ? null : vm.branchId,
+                initialValue: vm.branchId.isEmpty ? null : vm.branchId,
                 decoration: const InputDecoration(
                     labelText: 'Branch',
                     border: OutlineInputBorder(),
@@ -132,7 +132,7 @@ class InventoryView extends StackedView<InventoryViewModel> {
                             const InputDecoration(labelText: 'SKU (optional)')),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
-                        value: type,
+                        initialValue: type,
                         decoration:
                             const InputDecoration(labelText: 'Item type'),
                         items: const [
@@ -157,7 +157,9 @@ class InventoryView extends StackedView<InventoryViewModel> {
                     FilledButton(
                         onPressed: () {
                           if (name.text.trim().isEmpty ||
-                              unit.text.trim().isEmpty) return;
+                              unit.text.trim().isEmpty) {
+                            return;
+                          }
                           Navigator.pop(dialogContext);
                           vm.addItem(
                               name: name.text.trim(),

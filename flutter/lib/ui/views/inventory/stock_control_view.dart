@@ -45,11 +45,12 @@ class _StockControlViewState extends State<StockControlView> {
         _loading = false;
       });
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = e.toString();
           _loading = false;
         });
+      }
     }
   }
 
@@ -72,7 +73,7 @@ class _StockControlViewState extends State<StockControlView> {
                   content: SingleChildScrollView(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                     DropdownButtonFormField<String>(
-                        value: from,
+                        initialValue: from,
                         decoration:
                             const InputDecoration(labelText: 'From branch'),
                         items: _branches
@@ -80,17 +81,19 @@ class _StockControlViewState extends State<StockControlView> {
                                 value: b.id, child: Text(b.name)))
                             .toList(),
                         onChanged: (v) {
-                          if (v != null)
+                          if (v != null) {
                             setD(() {
                               from = v;
-                              if (to == from)
+                              if (to == from) {
                                 to = _branches
                                     .firstWhere((b) => b.id != from)
                                     .id;
+                              }
                             });
+                          }
                         }),
                     DropdownButtonFormField<String>(
-                        value: to,
+                        initialValue: to,
                         decoration:
                             const InputDecoration(labelText: 'To branch'),
                         items: _branches
@@ -102,7 +105,7 @@ class _StockControlViewState extends State<StockControlView> {
                           if (v != null) setD(() => to = v);
                         }),
                     DropdownButtonFormField<String>(
-                        value: item,
+                        initialValue: item,
                         decoration:
                             const InputDecoration(labelText: 'Inventory item'),
                         items: _items
@@ -225,7 +228,7 @@ class _StockControlViewState extends State<StockControlView> {
                     Padding(
                         padding: const EdgeInsets.all(12),
                         child: DropdownButtonFormField<String>(
-                            value: _branchId,
+                            initialValue: _branchId,
                             decoration: const InputDecoration(
                                 labelText: 'Valuation branch'),
                             items: [

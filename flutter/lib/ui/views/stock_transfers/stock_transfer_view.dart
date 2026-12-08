@@ -13,7 +13,8 @@ class StockTransferView extends StackedView<StockTransferViewModel> {
       StockTransferViewModel(
           locator<StockTransferService>(), locator<InventoryService>());
   @override
-  void onViewModelReady(StockTransferViewModel model) => model.initialise();
+  void onViewModelReady(StockTransferViewModel viewModel) =>
+      viewModel.initialise();
 
   @override
   Widget builder(
@@ -39,7 +40,7 @@ class StockTransferView extends StackedView<StockTransferViewModel> {
               child: Row(children: [
                 Expanded(
                     child: DropdownButtonFormField<String?>(
-                        value: model.branchId,
+                        initialValue: model.branchId,
                         decoration: const InputDecoration(
                             labelText: 'Branch',
                             border: OutlineInputBorder(),
@@ -58,7 +59,7 @@ class StockTransferView extends StackedView<StockTransferViewModel> {
                 const SizedBox(width: 8),
                 Expanded(
                     child: DropdownButtonFormField<String?>(
-                        value: model.status,
+                        initialValue: model.status,
                         decoration: const InputDecoration(
                             labelText: 'Status',
                             border: OutlineInputBorder(),
@@ -210,9 +211,10 @@ class StockTransferView extends StackedView<StockTransferViewModel> {
     for (final line in lines) {
       final remaining = (double.tryParse('${line['requestedQuantity']}') ?? 0) -
           (double.tryParse('${line['receivedQuantity']}') ?? 0);
-      if (remaining > 0)
+      if (remaining > 0) {
         controllers['${line['inventoryItemId']}'] =
             TextEditingController(text: remaining.toString());
+      }
     }
     final yes = await showDialog<bool>(
         context: context,
@@ -297,7 +299,7 @@ class StockTransferView extends StackedView<StockTransferViewModel> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       DropdownButtonFormField<String>(
-                                          value: source,
+                                          initialValue: source,
                                           decoration: const InputDecoration(
                                               labelText: 'Source branch'),
                                           items: model.branches
@@ -307,14 +309,15 @@ class StockTransferView extends StackedView<StockTransferViewModel> {
                                               .toList(),
                                           onChanged: (v) => set(() {
                                                 source = v;
-                                                if (destination == source)
+                                                if (destination == source) {
                                                   destination = model.branches
                                                       .firstWhere(
                                                           (b) => b.id != source)
                                                       .id;
+                                                }
                                               })),
                                       DropdownButtonFormField<String>(
-                                          value: destination,
+                                          initialValue: destination,
                                           decoration: const InputDecoration(
                                               labelText: 'Destination branch'),
                                           items: model.branches
@@ -326,7 +329,7 @@ class StockTransferView extends StackedView<StockTransferViewModel> {
                                           onChanged: (v) =>
                                               set(() => destination = v)),
                                       DropdownButtonFormField<String>(
-                                          value: itemId,
+                                          initialValue: itemId,
                                           decoration: const InputDecoration(
                                               labelText: 'Inventory item'),
                                           items: model.catalog
@@ -364,7 +367,9 @@ class StockTransferView extends StackedView<StockTransferViewModel> {
                             if (form.currentState?.validate() == true &&
                                 source != null &&
                                 destination != null &&
-                                itemId != null) Navigator.pop(ctx, true);
+                                itemId != null) {
+                              Navigator.pop(ctx, true);
+                            }
                           },
                           child: const Text('Submit'))
                     ])));
