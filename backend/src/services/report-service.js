@@ -1,6 +1,6 @@
 'use strict';
 const {Op}=require('sequelize');
-const {Order,OrderItem,Payment,Expense,Purchase,PurchasePayment,Branch,StockMovement,sequelize}=require('../models');
+const {Order,OrderItem,OrderStatusHistory,User,Payment,Expense,Purchase,PurchasePayment,Branch,StockMovement,sequelize}=require('../models');
 function invalid(message){const e=new Error(message);e.statusCode=400;e.code='INVALID_REPORT_FILTER';return e;}
 
 function branchScope(restaurantId, actor = {}, requestedBranchId) {
@@ -173,4 +173,80 @@ async function consolidated(restaurantId,query={},actor={}) {
  return {period:{from,to},timezone:'Asia/Karachi',currency:'PKR',branchCount:rows.length,totals:{ordersCompleted:rows.reduce((n,r)=>n+r.ordersCompleted,0),salesRevenue:total('salesRevenue').toFixed(2),estimatedCogs:total('estimatedCogs').toFixed(2),grossProfit:allCostsComplete?total('grossProfit').toFixed(2):null,operatingExpenses:total('operatingExpenses').toFixed(2),netProfit:allCostsComplete?total('netProfit').toFixed(2):null,profitabilityStatus:allCostsComplete?'complete':'incomplete',collections:total('collections').toFixed(2),cashMovement:total('cashMovement').toFixed(2),purchaseReceivedTotal:total('purchaseReceivedTotal').toFixed(2),supplierOutstanding:total('supplierOutstanding').toFixed(2)},branches:rows};
 }
 
-module.exports={overview,financial,analytics,consolidated,range};
+
+function summarizeProductivity(orders=[], kitchenEvents=[], users=[]) {
+ const userMap=new Map(users.map(user=>[String(user.id),user.name]));
+ const waiterMap=new Map();
+ for(const order of orders){
+  if(!order.createdByUserId)continue;
+  const key=String(order.createdByUserId);
+  const row=waiterMap.get(key)||{employeeId:key,employeeName:userMap.get(key)||'Former / unavailable staff',orders:0,completedOrders:0,cancelledOrders:0,openOrders:0,sales:0,averageOrderValue:0};
+  row.orders++;
+  if(order.status==='completed'){
+   row.completedOrders++;
+   const completedAt=order.completedAt?new Date(order.completedAt):null;
+   if(completedAt&&Number.isFinite(completedAt.getTime()))row.sales+=Number(order.grandTotal||0);
+  } else if(order.status==='cancelled')row.cancelledOrders++;
+  else row.openOrders++;
+  waiterMap.set(key,row);
+ }
+ const waiterRows=[...waiterMap.values()];
+ const totalSales=waiterRows.reduce((sum,row)=>sum+row.sales,0);
+ for(const row of waiterRows){
+  row.averageOrderValue=row.completedOrders?Number((row.sales/row.completedOrders).toFixed(2)):0;
+  row.sales=Number(row.sales.toFixed(2));
+  row.salesContributionPercent=totalSales>0?Number((row.sales/totalSales*100).toFixed(2)):0;
+ }
+ waiterRows.sort((a,b)=>b.sales-a.sales||b.orders-a.orders);
+ const eventsByOrder=new Map();
+ for(const event of [...kitchenEvents].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt))){
+  const key=String(event.orderId);
+  const list=eventsByOrder.get(key)||[];
+  list.push(event);eventsByOrder.set(key,list);
+ }
+ const kitchenMap=new Map();
+ for(const events of eventsByOrder.values()){
+  let preparing=null;
+  for(const event of events){
+   if(event.toStatus==='preparing'&&!preparing)preparing=event;
+   if(event.toStatus==='ready'&&preparing){
+    const minutes=(new Date(event.createdAt)-new Date(preparing.createdAt))/60000;
+    const key=String(event.changedByUserId||preparing.changedByUserId||'unassigned');
+    const row=kitchenMap.get(key)||{employeeId:key,employeeName:userMap.get(key)||'Former / unavailable staff',startedTickets:0,readyTickets:0,measuredTickets:0,totalPrepMinutes:0,averagePrepMinutes:null};
+    row.readyTickets++;
+    if(Number.isFinite(minutes)&&minutes>=0){row.measuredTickets++;row.totalPrepMinutes+=minutes;}
+    kitchenMap.set(key,row);preparing=null;
+   } else if(event.toStatus==='preparing'&&preparing) {
+    // A repeated preparing event starts a new measurement window.
+    preparing=event;
+   }
+  }
+ }
+ const kitchenRows=[...kitchenMap.values()].map(row=>({
+  employeeId:row.employeeId,employeeName:row.employeeName,startedTickets:row.startedTickets,
+  readyTickets:row.readyTickets,measuredTickets:row.measuredTickets,
+  averagePrepMinutes:row.measuredTickets?Number((row.totalPrepMinutes/row.measuredTickets).toFixed(1)):null
+ })).sort((a,b)=>(b.readyTickets-a.readyTickets));
+ return {waiters:waiterRows,kitchenStaff:kitchenRows,completedSales:totalSales.toFixed(2)};
+}
+
+async function employeeProductivity(restaurantId,query={},actor={}) {
+ const {from,to,start,end}=range(query);
+ const branchId=query.branchId?Number(query.branchId):null;
+ if(branchId!==null&&(!Number.isSafeInteger(branchId)||branchId<1))throw invalid('Invalid branchId.');
+ if(branchId){const branch=await Branch.findOne({where:{id:branchId,restaurantId},attributes:['id']});if(!branch){const e=invalid('Branch not found for this restaurant.');e.statusCode=404;throw e;}}
+ const scopedBranch=branchScope(restaurantId,actor,branchId);
+ const [orders,kitchenEvents]=await Promise.all([
+  Order.findAll({where:{restaurantId,placedAt:{[Op.gte]:start,[Op.lt]:end},...scopedBranch},attributes:['id','branchId','createdByUserId','status','grandTotal','completedAt'],raw:true}),
+  OrderStatusHistory.findAll({where:{createdAt:{[Op.gte]:start,[Op.lt]:end},toStatus:{[Op.in]:['preparing','ready']}},include:[{model:Order,as:'order',required:true,where:{restaurantId,...scopedBranch},attributes:[]}],attributes:['orderId','toStatus','changedByUserId','createdAt'],order:[['createdAt','ASC']],raw:true})
+ ]);
+ const ids=[...new Set([...orders.map(row=>row.createdByUserId),...kitchenEvents.map(row=>row.changedByUserId)].filter(Boolean).map(String))];
+ const users=ids.length?await User.findAll({where:{id:{[Op.in]:ids},restaurantId},attributes:['id','name'],raw:true}):[];
+ const summary=summarizeProductivity(orders,kitchenEvents,users);
+ return {period:{from,to},timezone:'Asia/Karachi',currency:'PKR',
+  basis:{waiters:'Orders attributed to the staff account that created them; completed sales use the recorded order grand total.',kitchen:'Preparation duration is measured from a recorded preparing event to the next ready event; the ready-action user receives credit.',delayTrackingAvailable:false,delayNote:'No configured kitchen SLA or promised-ready timestamp exists, so delayed-ticket counts are not reported.'},
+  totals:{orders:orders.length,completedOrders:orders.filter(row=>row.status==='completed').length,cancelledOrders:orders.filter(row=>row.status==='cancelled').length,completedSales:summary.completedSales},
+  waiters:summary.waiters,kitchenStaff:summary.kitchenStaff};
+}
+
+module.exports={overview,financial,analytics,consolidated,range,employeeProductivity,summarizeProductivity};
