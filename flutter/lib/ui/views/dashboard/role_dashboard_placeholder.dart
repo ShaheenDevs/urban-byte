@@ -267,7 +267,7 @@ class RoleDashboardPlaceholder extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                        builder: (_) => const EmployeeProductivityView()),
+                        builder: (_) => EmployeeProductivityView(canManageTargets: permissions.contains('reports.targets.manage'))),
                   ),
                 ),
               ),
