@@ -7,6 +7,7 @@ import '../services/expense_service.dart';
 import '../services/financial_report_service.dart';
 import '../services/inventory_service.dart';
 import '../services/operations_service.dart';
+import '../services/payroll_service.dart';
 import '../services/staff_service.dart';
 import '../services/stock_transfer_service.dart';
 import '../ui/views/auth/login_view.dart';
@@ -34,6 +35,7 @@ import '../ui/views/staff/staff_view.dart';
     LazySingleton(classType: BranchOperationsService),
     LazySingleton(classType: AttendanceShiftService),
     LazySingleton(classType: StockTransferService),
+    LazySingleton(classType: PayrollService),
   ],
 )
 class App {}
