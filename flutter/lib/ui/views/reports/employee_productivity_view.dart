@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../services/report_service.dart';
 import '../../../services/inventory_service.dart';
+import '../../../models/inventory_item.dart';
 
 class EmployeeProductivityView extends StatefulWidget {
   const EmployeeProductivityView({super.key});
