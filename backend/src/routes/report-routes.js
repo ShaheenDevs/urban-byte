@@ -6,6 +6,8 @@ router.get('/consolidated',requirePermission('reports.view'),controller.consolid
 router.get('/financial',requirePermission('reports.view'),controller.financial);
 router.get('/analytics',requirePermission('reports.view'),controller.analytics);
 router.get('/employee-productivity',requirePermission('reports.view'),controller.employeeProductivity);
+router.get('/performance-targets',requirePermission('reports.view'),controller.performanceTargets);
+router.put('/performance-targets',requirePermission('reports.targets.manage'),controller.setPerformanceTarget);
 router.get('/financial/export.csv',requirePermission('reports.view'),controller.financialCsv);
 router.get('/financial/export.pdf',requirePermission('reports.view'),controller.financialPdf);
 router.get('/analytics/export.csv',requirePermission('reports.view'),controller.analyticsCsv);
