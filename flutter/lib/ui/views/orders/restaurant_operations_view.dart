@@ -6,6 +6,7 @@ import '../../../services/inventory_service.dart';
 import '../../../services/operations_service.dart';
 import '../../../services/payment_service.dart';
 import '../../../services/printing_service.dart';
+import '../../../services/staff_service.dart';
 import '../notifications/notification_inbox_sheet.dart';
 
 class RestaurantOperationsView
@@ -74,14 +75,26 @@ class RestaurantOperationsViewModel extends BaseViewModel {
   String? loadError;
   List<Map<String, dynamic>> orders = [], tickets = [], products = [];
   List<dynamic> branches = [];
+  List<Map<String, dynamic>> staff = [];
+  final StaffService staffService = StaffService();
   String branchId = '';
   bool get canCreate => permissions.contains('orders.create');
   bool get canUpdate => permissions.contains('orders.status.update');
   bool get canKitchen => permissions.contains('kitchen.orders.view');
+  bool get canAssignWaiter => permissions.contains('orders.assign');
+  bool get canAssignKitchen => permissions.contains('kitchen.orders.assign');
+  List<Map<String, dynamic>> staffForRole(String role, String branch) => staff.where((person) {
+    final roles = person['roles'] as List? ?? [];
+    final assignedBranches = person['branches'] as List? ?? [];
+    return person['isActive'] != false && roles.any((r) => r is Map && r['slug'] == role) && assignedBranches.any((b) => b is Map && '${b['id']}' == branch);
+  }).toList();
   Future<void> load() async {
     setBusy(true);
     loadError = null;
     try {
+      if (permissions.contains('staff.manage')) {
+        staff = await staffService.getStaff(active: true);
+      }
       if (permissions.contains('branches.view')) {
         branches = await inventory.branches();
         if (branches.isNotEmpty &&
@@ -129,6 +142,14 @@ class RestaurantOperationsViewModel extends BaseViewModel {
     if (value == null || value == branchId) return;
     branchId = value;
     await load();
+  }
+
+  Future<void> assignWaiter(String orderId, String userId) async {
+    await _run(() => api.assignWaiter(orderId, userId));
+  }
+
+  Future<void> assignKitchenEmployee(String ticketId, String userId) async {
+    await _run(() => api.assignKitchenEmployee(ticketId, userId));
   }
 
   Future<void> changeStatus(String id, String status) async {
@@ -399,6 +420,29 @@ class _Orders extends StatelessWidget {
                                           )),
                                   ]);
                             }),
+                            if (vm.canAssignWaiter)
+                              DropdownButtonFormField<String>(
+                                value: vm.staffForRole('waiter', '${o['branchId']}')
+                                        .any((person) => '${person['id']}' == '${o['assignedWaiterUserId'] ?? ''}')
+                                    ? '${o['assignedWaiterUserId']}'
+                                    : null,
+                                decoration: const InputDecoration(
+                                  labelText: 'Assigned waiter',
+                                  isDense: true,
+                                ),
+                                hint: const Text('Select waiter'),
+                                items: vm.staffForRole('waiter', '${o['branchId']}')
+                                    .map((person) => DropdownMenuItem<String>(
+                                          value: '${person['id']}',
+                                          child: Text('${person['name']}'),
+                                        ))
+                                    .toList(),
+                                onChanged: vm.isBusy
+                                    ? null
+                                    : (value) {
+                                        if (value != null) vm.assignWaiter(id, value);
+                                      },
+                              ),
                             Text(items
                                 .map((i) =>
                                     '${i['quantity']} × ${i['productName']}')
@@ -541,6 +585,29 @@ class _KitchenState extends State<_Kitchen> {
                                   'Order ${order['orderNumber'] ?? ''} • ${order['tableLabel'] ?? order['orderType'] ?? ''}'),
                               if (order['customerName'] != null)
                                 Text('Customer: ${order['customerName']}'),
+                              if (vm.canAssignKitchen && status != 'ready')
+                                DropdownButtonFormField<String>(
+                                  value: vm.staffForRole('kitchen', '${t['branchId']}')
+                                          .any((person) => '${person['id']}' == '${t['assignedToUserId'] ?? ''}')
+                                      ? '${t['assignedToUserId']}'
+                                      : null,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Assigned kitchen employee',
+                                    isDense: true,
+                                  ),
+                                  hint: const Text('Assign kitchen staff'),
+                                  items: vm.staffForRole('kitchen', '${t['branchId']}')
+                                      .map((person) => DropdownMenuItem<String>(
+                                            value: '${person['id']}',
+                                            child: Text('${person['name']}'),
+                                          ))
+                                      .toList(),
+                                  onChanged: vm.isBusy
+                                      ? null
+                                      : (value) {
+                                          if (value != null) vm.assignKitchenEmployee(id, value);
+                                        },
+                                ),
                               if (order['notes'] != null &&
                                   '${order['notes']}'.isNotEmpty)
                                 Text('Order notes: ${order['notes']}'),
