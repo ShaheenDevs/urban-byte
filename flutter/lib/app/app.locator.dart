@@ -17,6 +17,7 @@ import '../services/expense_service.dart';
 import '../services/financial_report_service.dart';
 import '../services/inventory_service.dart';
 import '../services/operations_service.dart';
+import '../services/payroll_service.dart';
 import '../services/staff_service.dart';
 import '../services/stock_transfer_service.dart';
 
@@ -39,4 +40,5 @@ Future<void> setupLocator(
   locator.registerLazySingleton(() => BranchOperationsService());
   locator.registerLazySingleton(() => AttendanceShiftService());
   locator.registerLazySingleton(() => StockTransferService());
+  locator.registerLazySingleton(() => PayrollService());
 }
