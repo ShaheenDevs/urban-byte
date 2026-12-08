@@ -9,3 +9,6 @@ module.exports=(sequelize,DataTypes)=>sequelize.define('EmployeePerformanceTarge
  targetValue:{type:DataTypes.DECIMAL(12,2),allowNull:false,field:'target_value'},
  createdByUserId:{type:DataTypes.BIGINT.UNSIGNED,allowNull:true,field:'created_by_user_id'}
 },{tableName:'employee_performance_targets',underscored:true});
+const model=sequelize.models.EmployeePerformanceTarget;
+model.associate=m=>{model.belongsTo(m.User,{foreignKey:'userId',as:'employee'});model.belongsTo(m.Branch,{foreignKey:'branchId',as:'branch'});};
+return model;
