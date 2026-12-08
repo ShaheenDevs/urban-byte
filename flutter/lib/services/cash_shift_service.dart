@@ -90,8 +90,8 @@ class CashShiftService {
         'reconciliationStatus': reconciliationStatus,
       'limit': '100',
     };
-    final data = await _request(
-        'GET', '/history?${Uri(queryParameters: query).query}');
+    final data =
+        await _request('GET', '/history?${Uri(queryParameters: query).query}');
     if (data is! List) throw Exception('Invalid cash shift history response.');
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }

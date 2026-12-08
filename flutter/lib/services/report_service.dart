@@ -57,6 +57,7 @@ class ReportService {
     }
     return Map<String, dynamic>.from(payload['data'] as Map);
   }
+
   Future<Map<String, dynamic>> consolidated({
     required String from,
     required String to,
@@ -92,5 +93,4 @@ class ReportService {
     }
     return Map<String, dynamic>.from(data);
   }
-
 }

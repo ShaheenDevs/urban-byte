@@ -24,25 +24,32 @@ class AttendanceShiftViewModel extends BaseViewModel {
 
   String get fromDate => _date(from);
   String get toDate => _date(to);
-  String _date(DateTime value) => '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+  String _date(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 
   Future<void> initialise() async {
-    setBusy(true); errorMessage = '';
+    setBusy(true);
+    errorMessage = '';
     try {
       branches = await _inventory.branches();
       staff = await _staff.getStaff(active: true);
       if (branches.length == 1) branchId = branches.first.id;
       await reload();
-    } catch (error) { errorMessage = error.toString(); }
-    finally { setBusy(false); }
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      setBusy(false);
+    }
   }
 
   Future<void> reload() async {
-    setBusy(true); errorMessage = '';
+    setBusy(true);
+    errorMessage = '';
     try {
       final results = await Future.wait([
         _attendance.currentAttendance(),
-        _attendance.attendanceHistory(branchId: branchId, from: fromDate, to: toDate),
+        _attendance.attendanceHistory(
+            branchId: branchId, from: fromDate, to: toDate),
         _attendance.shifts(branchId: branchId, from: fromDate, to: toDate),
         _attendance.myLeaveRequests(),
       ]);
@@ -51,15 +58,37 @@ class AttendanceShiftViewModel extends BaseViewModel {
       shifts = results[2] as List<Map<String, dynamic>>;
       myLeaves = results[3] as List<Map<String, dynamic>>;
       if (branchId != null) {
-        try { policy = await _attendance.attendancePolicy(branchId!); } catch (_) { policy = null; }
-        try { leaveRows = await _attendance.leaveRequests(branchId: branchId); } catch (_) { leaveRows = []; }
-      } else { policy = null; leaveRows = []; }
-    } catch (error) { errorMessage = error.toString(); }
-    finally { setBusy(false); }
+        try {
+          policy = await _attendance.attendancePolicy(branchId!);
+        } catch (_) {
+          policy = null;
+        }
+        try {
+          leaveRows = await _attendance.leaveRequests(branchId: branchId);
+        } catch (_) {
+          leaveRows = [];
+        }
+      } else {
+        policy = null;
+        leaveRows = [];
+      }
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      setBusy(false);
+    }
   }
 
-  Future<void> selectBranch(String? value) async { branchId = value; await reload(); }
-  Future<void> selectRange(DateTime start, DateTime end) async { from = start; to = end; await reload(); }
+  Future<void> selectBranch(String? value) async {
+    branchId = value;
+    await reload();
+  }
+
+  Future<void> selectRange(DateTime start, DateTime end) async {
+    from = start;
+    to = end;
+    await reload();
+  }
 
   Future<void> createManualAttendance({
     required String selectedBranch,
@@ -68,40 +97,74 @@ class AttendanceShiftViewModel extends BaseViewModel {
     DateTime? checkOutAt,
     String? note,
   }) async {
-    setBusy(true); errorMessage = '';
+    setBusy(true);
+    errorMessage = '';
     try {
       await _attendance.createManualAttendance(
-        branchId: selectedBranch, userId: employeeId,
-        checkInAt: checkInAt, checkOutAt: checkOutAt, note: note,
+        branchId: selectedBranch,
+        userId: employeeId,
+        checkInAt: checkInAt,
+        checkOutAt: checkOutAt,
+        note: note,
       );
       await reload();
-    } catch (error) { errorMessage = error.toString(); }
-    finally { setBusy(false); }
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      setBusy(false);
+    }
   }
 
   Future<void> checkIn(String selectedBranch, {String? note}) async {
-    setBusy(true); errorMessage = '';
-    try { await _attendance.checkIn(branchId: selectedBranch, note: note); await reload(); }
-    catch (error) { errorMessage = error.toString(); }
-    finally { setBusy(false); }
+    setBusy(true);
+    errorMessage = '';
+    try {
+      await _attendance.checkIn(branchId: selectedBranch, note: note);
+      await reload();
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      setBusy(false);
+    }
   }
 
   Future<void> checkOut({String? note}) async {
-    setBusy(true); errorMessage = '';
-    try { await _attendance.checkOut(note: note); await reload(); }
-    catch (error) { errorMessage = error.toString(); }
-    finally { setBusy(false); }
-  }
-
-  Future<void> createShift({required String employeeId, required String selectedBranch, required DateTime date, required String startTime, required String endTime, String? notes}) async {
-    setBusy(true); errorMessage = '';
+    setBusy(true);
+    errorMessage = '';
     try {
-      await _attendance.createShift(branchId: selectedBranch, userId: employeeId, shiftDate: _date(date), startTime: startTime, endTime: endTime, notes: notes);
+      await _attendance.checkOut(note: note);
       await reload();
-    } catch (error) { errorMessage = error.toString(); }
-    finally { setBusy(false); }
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      setBusy(false);
+    }
   }
 
+  Future<void> createShift(
+      {required String employeeId,
+      required String selectedBranch,
+      required DateTime date,
+      required String startTime,
+      required String endTime,
+      String? notes}) async {
+    setBusy(true);
+    errorMessage = '';
+    try {
+      await _attendance.createShift(
+          branchId: selectedBranch,
+          userId: employeeId,
+          shiftDate: _date(date),
+          startTime: startTime,
+          endTime: endTime,
+          notes: notes);
+      await reload();
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      setBusy(false);
+    }
+  }
 
   Future<void> savePolicy({
     required String selectedBranch,
@@ -109,7 +172,8 @@ class AttendanceShiftViewModel extends BaseViewModel {
     required double deductionPerMinute,
     required bool deductAbsence,
   }) async {
-    setBusy(true); errorMessage = '';
+    setBusy(true);
+    errorMessage = '';
     try {
       policy = await _attendance.saveAttendancePolicy(
         branchId: selectedBranch,
@@ -117,8 +181,11 @@ class AttendanceShiftViewModel extends BaseViewModel {
         lateDeductionPerMinute: deductionPerMinute,
         deductAbsence: deductAbsence,
       );
-    } catch (error) { errorMessage = error.toString(); }
-    finally { setBusy(false); }
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      setBusy(false);
+    }
   }
 
   Future<void> submitLeave({
@@ -128,25 +195,46 @@ class AttendanceShiftViewModel extends BaseViewModel {
     required String leaveType,
     required String reason,
   }) async {
-    setBusy(true); errorMessage = '';
+    setBusy(true);
+    errorMessage = '';
     try {
-      await _attendance.requestLeave(branchId: selectedBranch, startDate: startDate, endDate: endDate, leaveType: leaveType, reason: reason);
+      await _attendance.requestLeave(
+          branchId: selectedBranch,
+          startDate: startDate,
+          endDate: endDate,
+          leaveType: leaveType,
+          reason: reason);
       await reload();
-    } catch (error) { errorMessage = error.toString(); }
-    finally { setBusy(false); }
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      setBusy(false);
+    }
   }
 
   Future<void> reviewLeave(String id, String decision) async {
-    setBusy(true); errorMessage = '';
-    try { await _attendance.decideLeave(id, decision); await reload(); }
-    catch (error) { errorMessage = error.toString(); }
-    finally { setBusy(false); }
+    setBusy(true);
+    errorMessage = '';
+    try {
+      await _attendance.decideLeave(id, decision);
+      await reload();
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      setBusy(false);
+    }
   }
 
   Future<void> cancelShift(String id) async {
-    setBusy(true); errorMessage = '';
-    try { await _attendance.cancelShift(id); await reload(); }
-    catch (error) { errorMessage = error.toString(); }
-    finally { setBusy(false); }
+    setBusy(true);
+    errorMessage = '';
+    try {
+      await _attendance.cancelShift(id);
+      await reload();
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      setBusy(false);
+    }
   }
 }

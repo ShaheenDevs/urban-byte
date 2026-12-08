@@ -18,29 +18,43 @@ class StockTransferService {
     }
     final uri = Uri.parse('$apiBaseUrl$path');
     final target = query == null ? uri : uri.replace(queryParameters: query);
-    final headers = {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'};
+    final headers = {
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/json'
+    };
     final response = switch (method) {
       'GET' => await _client.get(target, headers: headers),
-      'POST' => await _client.post(target, headers: headers, body: jsonEncode(body ?? {})),
+      'POST' => await _client.post(target,
+          headers: headers, body: jsonEncode(body ?? {})),
       _ => throw const StockTransferException('Unsupported request method.'),
     };
     Map<String, dynamic> payload;
-    try { payload = jsonDecode(response.body) as Map<String, dynamic>; }
-    catch (_) { throw const StockTransferException('Unable to read server response.'); }
-    if (response.statusCode < 200 || response.statusCode >= 300 || payload['success'] != true) {
-      throw StockTransferException(payload['message']?.toString() ?? 'Stock transfer request failed.');
+    try {
+      payload = jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      throw const StockTransferException('Unable to read server response.');
+    }
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        payload['success'] != true) {
+      throw StockTransferException(
+          payload['message']?.toString() ?? 'Stock transfer request failed.');
     }
     return payload['data'];
   }
 
-  Future<List<Map<String, dynamic>>> list({String? branchId, String? status}) async {
+  Future<List<Map<String, dynamic>>> list(
+      {String? branchId, String? status}) async {
     final data = await _request('GET', '/stock-transfers', query: {
       if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
       if (status != null && status.isNotEmpty) 'status': status,
       'limit': '250',
     });
     if (data is! List) return [];
-    return data.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
+    return data
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
   }
 
   Future<Map<String, dynamic>> create({
@@ -59,15 +73,20 @@ class StockTransferService {
   }
 
   Future<Map<String, dynamic>> approve(String id) async =>
-      Map<String, dynamic>.from(await _request('POST', '/stock-transfers/$id/approve') as Map);
+      Map<String, dynamic>.from(
+          await _request('POST', '/stock-transfers/$id/approve') as Map);
 
   Future<Map<String, dynamic>> reject(String id, {String? note}) async =>
-      Map<String, dynamic>.from(await _request('POST', '/stock-transfers/$id/reject', body: {
+      Map<String, dynamic>.from(
+          await _request('POST', '/stock-transfers/$id/reject', body: {
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       }) as Map);
 
-  Future<Map<String, dynamic>> receive(String id, List<Map<String, dynamic>> items) async =>
-      Map<String, dynamic>.from(await _request('POST', '/stock-transfers/$id/receive', body: {'items': items}) as Map);
+  Future<Map<String, dynamic>> receive(
+          String id, List<Map<String, dynamic>> items) async =>
+      Map<String, dynamic>.from(await _request(
+              'POST', '/stock-transfers/$id/receive', body: {'items': items})
+          as Map);
 }
 
 class StockTransferException implements Exception {

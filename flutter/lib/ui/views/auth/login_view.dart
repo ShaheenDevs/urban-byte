@@ -106,7 +106,8 @@ class _RolePreviewButtonsState extends State<_RolePreviewButtons> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+  Widget build(BuildContext context) =>
+      FutureBuilder<List<Map<String, dynamic>>>(
         future: _roles,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -138,7 +139,8 @@ class _RolePreviewButtonsState extends State<_RolePreviewButtons> {
               final slug = role['slug']?.toString() ?? '';
               final name = role['name']?.toString() ?? slug;
               final rawKeys = role['permissionKeys'] as List? ?? const [];
-              final rolePermissions = rawKeys.map((key) => key.toString()).toSet();
+              final rolePermissions =
+                  rawKeys.map((key) => key.toString()).toSet();
               return OutlinedButton.icon(
                 onPressed: slug.isEmpty
                     ? null

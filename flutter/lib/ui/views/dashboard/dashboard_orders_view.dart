@@ -202,45 +202,56 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
                 Text('Items', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 6),
                 ...items.map((item) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(
-                      child: Text('${item['quantity'] ?? 0} × ${item['productName'] ?? 'Item'}'
-                        '${(item['variantName'] ?? '').toString().isEmpty ? '' : ' • ${item['variantName']}'}'),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(_money(item['lineTotal'] ?? item['total'])),
-                  ]),
-                )),
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                  '${item['quantity'] ?? 0} × ${item['productName'] ?? 'Item'}'
+                                  '${(item['variantName'] ?? '').toString().isEmpty ? '' : ' • ${item['variantName']}'}'),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(_money(item['lineTotal'] ?? item['total'])),
+                          ]),
+                    )),
                 const Divider(),
                 _detailAmountRow('Subtotal', order['subtotal']),
                 _detailAmountRow('Discount', order['discountAmount']),
                 _detailAmountRow('Tax', order['taxAmount']),
-                _detailAmountRow('Service charge', order['serviceChargeAmount']),
+                _detailAmountRow(
+                    'Service charge', order['serviceChargeAmount']),
                 _detailAmountRow('Delivery charges', order['deliveryCharge']),
                 const Divider(),
-                _detailAmountRow('Grand total', order['grandTotal'], strong: true),
+                _detailAmountRow('Grand total', order['grandTotal'],
+                    strong: true),
                 _detailAmountRow('Verified paid', _paidAmount(order)),
                 _detailAmountRow(
                   'Remaining due',
                   ((double.tryParse('${order['grandTotal'] ?? 0}') ?? 0) -
-                    _paidAmount(order)).clamp(0, double.tryParse('${order['grandTotal'] ?? 0}') ?? 0),
+                          _paidAmount(order))
+                      .clamp(0,
+                          double.tryParse('${order['grandTotal'] ?? 0}') ?? 0),
                   strong: true,
                 ),
                 if (payments.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Text('Payment history', style: Theme.of(context).textTheme.titleSmall),
+                  Text('Payment history',
+                      style: Theme.of(context).textTheme.titleSmall),
                   ...payments.map((payment) => ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${payment['method'] ?? 'Payment'} • ${_money(payment['amount'])}'),
-                    subtitle: Text([
-                      payment['status'] ?? 'unknown',
-                      if ((payment['reference'] ?? '').toString().isNotEmpty)
-                        'Ref: ${payment['reference']}',
-                    ].join(' • ')),
-                    trailing: const Icon(Icons.payments_outlined, size: 18),
-                  )),
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                            '${payment['method'] ?? 'Payment'} • ${_money(payment['amount'])}'),
+                        subtitle: Text([
+                          payment['status'] ?? 'unknown',
+                          if ((payment['reference'] ?? '')
+                              .toString()
+                              .isNotEmpty)
+                            'Ref: ${payment['reference']}',
+                        ].join(' • ')),
+                        trailing: const Icon(Icons.payments_outlined, size: 18),
+                      )),
                 ],
               ],
             ),
@@ -261,20 +272,24 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
             child: const Text('Close'),
           ),
           FilledButton.icon(
-            onPressed: orderId.isEmpty ? null : () async {
-              try {
-                await PrintingService().enqueueReceipt(orderId);
-                if (!dialogContext.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Receipt added to the printer queue.')),
-                );
-              } catch (e) {
-                if (!dialogContext.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Could not queue receipt: $e')),
-                );
-              }
-            },
+            onPressed: orderId.isEmpty
+                ? null
+                : () async {
+                    try {
+                      await PrintingService().enqueueReceipt(orderId);
+                      if (!dialogContext.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content:
+                                Text('Receipt added to the printer queue.')),
+                      );
+                    } catch (e) {
+                      if (!dialogContext.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Could not queue receipt: $e')),
+                      );
+                    }
+                  },
             icon: const Icon(Icons.print_outlined),
             label: const Text('Print receipt'),
           ),
@@ -312,23 +327,30 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: amount,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Amount received (PKR)'),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration:
+                      const InputDecoration(labelText: 'Amount received (PKR)'),
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   value: method,
-                  decoration: const InputDecoration(labelText: 'Payment method'),
+                  decoration:
+                      const InputDecoration(labelText: 'Payment method'),
                   items: const [
                     DropdownMenuItem(value: 'cash', child: Text('Cash')),
-                    DropdownMenuItem(value: 'easypaisa', child: Text('Easypaisa')),
-                    DropdownMenuItem(value: 'jazzcash', child: Text('JazzCash')),
+                    DropdownMenuItem(
+                        value: 'easypaisa', child: Text('Easypaisa')),
+                    DropdownMenuItem(
+                        value: 'jazzcash', child: Text('JazzCash')),
                     DropdownMenuItem(value: 'card', child: Text('Card')),
-                    DropdownMenuItem(value: 'bank_transfer', child: Text('Bank transfer')),
+                    DropdownMenuItem(
+                        value: 'bank_transfer', child: Text('Bank transfer')),
                   ],
                   onChanged: saving
                       ? null
-                      : (value) => setDialogState(() => method = value ?? 'cash'),
+                      : (value) =>
+                          setDialogState(() => method = value ?? 'cash'),
                 ),
                 if (method != 'cash')
                   TextField(
@@ -346,41 +368,47 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
               child: const Text('Cancel'),
             ),
             FilledButton.icon(
-              onPressed: saving ? null : () async {
-                final received = double.tryParse(amount.text.trim());
-                if (received == null || received <= 0 || received > due) {
-                  ScaffoldMessenger.of(dialogContext).showSnackBar(
-                    const SnackBar(content: Text('Enter an amount greater than zero and no more than the remaining due.')),
-                  );
-                  return;
-                }
-                setDialogState(() => saving = true);
-                try {
-                  final payment = await _payments.record(
-                    orderId: orderId,
-                    amount: received,
-                    method: method,
-                    reference: reference.text,
-                    markReceived: true,
-                  );
-                  final verified = payment['status'] == 'verified';
-                  if (dialogContext.mounted) Navigator.pop(dialogContext);
-                  if (!mounted) return;
-                  await _load();
-                  if (mounted) _message(verified
-                    ? 'Payment received and verified.'
-                    : 'Payment recorded as pending verification.');
-                } catch (error) {
-                  if (dialogContext.mounted) {
-                    setDialogState(() => saving = false);
-                    ScaffoldMessenger.of(dialogContext).showSnackBar(
-                      SnackBar(content: Text(error.toString())),
-                    );
-                  }
-                }
-              },
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final received = double.tryParse(amount.text.trim());
+                      if (received == null || received <= 0 || received > due) {
+                        ScaffoldMessenger.of(dialogContext).showSnackBar(
+                          const SnackBar(
+                              content: Text(
+                                  'Enter an amount greater than zero and no more than the remaining due.')),
+                        );
+                        return;
+                      }
+                      setDialogState(() => saving = true);
+                      try {
+                        final payment = await _payments.record(
+                          orderId: orderId,
+                          amount: received,
+                          method: method,
+                          reference: reference.text,
+                          markReceived: true,
+                        );
+                        final verified = payment['status'] == 'verified';
+                        if (dialogContext.mounted) Navigator.pop(dialogContext);
+                        if (!mounted) return;
+                        await _load();
+                        if (mounted)
+                          _message(verified
+                              ? 'Payment received and verified.'
+                              : 'Payment recorded as pending verification.');
+                      } catch (error) {
+                        if (dialogContext.mounted) {
+                          setDialogState(() => saving = false);
+                          ScaffoldMessenger.of(dialogContext).showSnackBar(
+                            SnackBar(content: Text(error.toString())),
+                          );
+                        }
+                      }
+                    },
               icon: const Icon(Icons.check),
-              label: saving ? const Text('Saving...') : const Text('Save payment'),
+              label:
+                  saving ? const Text('Saving...') : const Text('Save payment'),
             ),
           ],
         ),
@@ -401,10 +429,14 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          Expanded(child: Text(label, style: strong
-            ? const TextStyle(fontWeight: FontWeight.bold) : null)),
-          Text(_money(value), style: strong
-            ? const TextStyle(fontWeight: FontWeight.bold) : null),
+          Expanded(
+              child: Text(label,
+                  style: strong
+                      ? const TextStyle(fontWeight: FontWeight.bold)
+                      : null)),
+          Text(_money(value),
+              style:
+                  strong ? const TextStyle(fontWeight: FontWeight.bold) : null),
         ]),
       );
 
@@ -413,8 +445,7 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
         itemCount: _orders.length,
         itemBuilder: (context, index) {
           final order = _orders[index];
-          final total =
-              double.tryParse('${order['grandTotal'] ?? 0}') ?? 0;
+          final total = double.tryParse('${order['grandTotal'] ?? 0}') ?? 0;
           final paid = _paidAmount(order);
           final due = (total - paid).clamp(0, total).toDouble();
           return Card(
@@ -463,26 +494,26 @@ class _DashboardOrdersViewState extends State<DashboardOrdersView> {
                 final paid = _paidAmount(order);
                 final due = (total - paid).clamp(0, total).toDouble();
                 return DataRow(
-                  onSelectChanged: (_) => _showOrderDetails(order),
-                  cells: [
-                  DataCell(Text('${order['orderNumber'] ?? 'Order'}')),
-                  DataCell(Text('${order['orderType'] ?? '-'}')),
-                  DataCell(Text('${order['status'] ?? '-'}')),
-                  DataCell(Text('${order['paymentStatus'] ?? '-'}')),
-                  DataCell(Text('PKR ${total.toStringAsFixed(2)}')),
-                  DataCell(Text('PKR ${paid.toStringAsFixed(2)}')),
-                  DataCell(Text('PKR ${due.toStringAsFixed(2)}')),
-                  DataCell(
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 280),
-                      child: Text(
-                        _itemsSummary(order),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                    onSelectChanged: (_) => _showOrderDetails(order),
+                    cells: [
+                      DataCell(Text('${order['orderNumber'] ?? 'Order'}')),
+                      DataCell(Text('${order['orderType'] ?? '-'}')),
+                      DataCell(Text('${order['status'] ?? '-'}')),
+                      DataCell(Text('${order['paymentStatus'] ?? '-'}')),
+                      DataCell(Text('PKR ${total.toStringAsFixed(2)}')),
+                      DataCell(Text('PKR ${paid.toStringAsFixed(2)}')),
+                      DataCell(Text('PKR ${due.toStringAsFixed(2)}')),
+                      DataCell(
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 280),
+                          child: Text(
+                            _itemsSummary(order),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ]);
+                    ]);
               }).toList(),
             ),
           ),

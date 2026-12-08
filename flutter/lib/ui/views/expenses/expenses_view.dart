@@ -37,13 +37,9 @@ class _ExpensesViewState extends State<ExpensesView> {
     try {
       final results = await Future.wait([
         _service.getExpenses(
-            status: _status,
-            branchId: _branchId,
-            from: _fromDate,
-            to: _toDate),
+            status: _status, branchId: _branchId, from: _fromDate, to: _toDate),
         _inventory.branches(),
-        _service.getSummary(
-            branchId: _branchId, from: _fromDate, to: _toDate),
+        _service.getSummary(branchId: _branchId, from: _fromDate, to: _toDate),
       ]);
       if (!mounted) return;
       setState(() {
@@ -70,9 +66,9 @@ class _ExpensesViewState extends State<ExpensesView> {
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
   Future<void> _pickDate(bool isFrom) async {
-    final initial = DateTime.tryParse(
-            (isFrom ? _fromDate : _toDate) ?? _today()) ??
-        DateTime.now();
+    final initial =
+        DateTime.tryParse((isFrom ? _fromDate : _toDate) ?? _today()) ??
+            DateTime.now();
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
@@ -350,13 +346,16 @@ class _ExpensesViewState extends State<ExpensesView> {
                 ),
                 DropdownButtonFormField<String>(
                   value: _status,
-                  decoration: const InputDecoration(labelText: 'Expense status'),
+                  decoration:
+                      const InputDecoration(labelText: 'Expense status'),
                   items: const [
                     DropdownMenuItem(value: 'all', child: Text('All expenses')),
                     DropdownMenuItem(
                         value: 'pending', child: Text('Pending approval')),
-                    DropdownMenuItem(value: 'approved', child: Text('Approved')),
-                    DropdownMenuItem(value: 'rejected', child: Text('Rejected')),
+                    DropdownMenuItem(
+                        value: 'approved', child: Text('Approved')),
+                    DropdownMenuItem(
+                        value: 'rejected', child: Text('Rejected')),
                   ],
                   onChanged: (v) {
                     if (v != null) {

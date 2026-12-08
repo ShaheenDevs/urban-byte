@@ -65,299 +65,325 @@ class RoleDashboardPlaceholder extends StatelessWidget {
           ],
         ),
         body: LayoutBuilder(builder: (context, constraints) {
-          final content = ListView(padding: const EdgeInsets.all(16), children: [
-          Text('Urban Byte', style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 6),
-          Text('Welcome to your $roleName workspace.'),
-          const SizedBox(height: 16),
-          if (roleName.trim().toLowerCase() == 'admin' && permissions.contains('reports.view'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.dashboard_customize_outlined)),
-                title: const Text('Consolidated Owner Dashboard'),
-                subtitle: const Text('All branches: sales, profit, expenses, cash and supplier dues'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ConsolidatedOwnerDashboardView()),
+          final content =
+              ListView(padding: const EdgeInsets.all(16), children: [
+            Text('Urban Byte',
+                style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 6),
+            Text('Welcome to your $roleName workspace.'),
+            const SizedBox(height: 16),
+            if (roleName.trim().toLowerCase() == 'admin' &&
+                permissions.contains('reports.view'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.dashboard_customize_outlined)),
+                  title: const Text('Consolidated Owner Dashboard'),
+                  subtitle: const Text(
+                      'All branches: sales, profit, expenses, cash and supplier dues'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const ConsolidatedOwnerDashboardView()),
+                  ),
                 ),
               ),
-            ),
-          if (permissions.contains('dashboard.view'))
-            DashboardSummaryPanel(permissions: permissions),
-          const SizedBox(height: 20),
-          Card(
-            child: ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.badge_outlined)),
-              title: const Text('My Employee Portal'),
-              subtitle: const Text('My attendance, shifts, leave requests, payslips and advance balance'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const EmployeeSelfServiceView()),
-              ),
-            ),
-          ),
-          if (permissions.contains('orders.create') ||
-              permissions.contains('pos.use'))
+            if (permissions.contains('dashboard.view'))
+              DashboardSummaryPanel(permissions: permissions),
+            const SizedBox(height: 20),
             Card(
               child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.point_of_sale)),
-                title: const Text('Point of Sale'),
-                subtitle:
-                    const Text('Create dine-in, takeaway and delivery orders'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PosView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('payments.verify') ||
-              permissions.contains('payments.view'))
-            Card(
-              child: ListTile(
-                leading:
-                    const CircleAvatar(child: Icon(Icons.fact_check_outlined)),
-                title: const Text('Payment verification'),
+                leading: const CircleAvatar(child: Icon(Icons.badge_outlined)),
+                title: const Text('My Employee Portal'),
                 subtitle: const Text(
-                    'Review pending payments and verify received funds'),
+                    'My attendance, shifts, leave requests, payslips and advance balance'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                      builder: (_) => const PaymentVerificationView()),
+                      builder: (_) => const EmployeeSelfServiceView()),
                 ),
               ),
             ),
-          if (permissions.contains('cash_shifts.open') ||
-              permissions.contains('cash_shifts.view'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(
-                    child: Icon(Icons.point_of_sale_outlined)),
-                title: const Text('Cashier shift'),
-                subtitle: const Text(
-                    'Open shift, cash in/out and close with reconciliation'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const CashShiftView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('expenses.view') ||
-              permissions.contains('expenses.create'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(
-                    child: Icon(Icons.receipt_long_outlined)),
-                title: const Text('Expense management'),
-                subtitle:
-                    const Text('Record expenses and review approval status'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ExpensesView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('payroll.view') || permissions.contains('payroll.manage'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.account_balance_wallet_outlined)),
-                title: const Text('Employee Payroll'),
-                subtitle: const Text('Set salaries, generate monthly payroll, approve and record payments'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PayrollView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('staff.manage'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.people_alt_outlined)),
-                title: const Text('Staff Management'),
-                subtitle: const Text('Create employee accounts, assign roles and branches, and manage access'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const StaffView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('staff.manage'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.fingerprint)),
-                title: const Text('Attendance & Employee Shifts'),
-                subtitle: const Text('Check-in, attendance history and shift scheduling'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AttendanceShiftView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('staff.manage'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.query_stats)),
-                title: const Text('Employee Attendance Analytics'),
-                subtitle: const Text('Monthly attendance, punctuality, leave, worked hours and overtime'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const EmployeeAttendanceAnalyticsView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('inventory.view') || permissions.contains('inventory.adjust'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.swap_horizontal_circle_outlined)),
-                title: const Text('Inter-Branch Stock Transfers'),
-                subtitle: const Text('Request, approve, dispatch and receive stock'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const StockTransferView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('audit.view') || permissions.contains('inventory.analytics.view'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.account_tree_outlined)),
-                title: const Text('Multi-Branch Operations'),
-                subtitle: const Text('Purchase analytics, branch costs and audit history'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const BranchOperationsView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('reports.view'))
-            Card(
-              child: ListTile(
-                leading:
-                    const CircleAvatar(child: Icon(Icons.analytics_outlined)),
-                title: const Text('Financial reports'),
-                subtitle: const Text(
-                    'Sales, collections, expenses, cash flow and profit'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                      builder: (_) => const FinancialReportsView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('inventory.view'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(
-                    child: Icon(Icons.local_shipping_outlined)),
-                title: const Text('Suppliers'),
-                subtitle:
-                    const Text('Supplier directory and outstanding ledger'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const SuppliersView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('inventory.view') ||
-              permissions.contains('inventory.manage'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(
-                    child: Icon(Icons.shopping_cart_checkout_outlined)),
-                title: const Text('Purchases & supplier payments'),
-                subtitle: const Text(
-                    'Create invoices, receive stock and record payments'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PurchasesView()),
-                ),
-              ),
-            ),
-          if (permissions.contains('inventory.view') ||
-              permissions.contains('inventory.adjust'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.swap_horiz)),
-                title: const Text('Stock control & valuation'),
-                subtitle: const Text(
-                    'Branch transfers, purchase returns and stock value'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const StockControlView()),
-                ),
-              ),
-            ),
-          if (_canOpenInventory)
-            Card(
+            if (permissions.contains('orders.create') ||
+                permissions.contains('pos.use'))
+              Card(
                 child: ListTile(
-              leading:
-                  const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
-              title: const Text('Inventory management'),
-              subtitle:
-                  const Text('Branch stock, catalog and low-stock overview'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const InventoryView())),
-            )),
-          if (_canOpenAI)
-            Card(
+                  leading: const CircleAvatar(child: Icon(Icons.point_of_sale)),
+                  title: const Text('Point of Sale'),
+                  subtitle: const Text(
+                      'Create dine-in, takeaway and delivery orders'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PosView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('payments.verify') ||
+                permissions.contains('payments.view'))
+              Card(
                 child: ListTile(
-                    leading: const Icon(Icons.smart_toy_outlined),
-                    title: const Text('AI Agent'),
-                    subtitle: const Text(
-                        'Customer conversations and order approvals'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.fact_check_outlined)),
+                  title: const Text('Payment verification'),
+                  subtitle: const Text(
+                      'Review pending payments and verify received funds'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const PaymentVerificationView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('cash_shifts.open') ||
+                permissions.contains('cash_shifts.view'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.point_of_sale_outlined)),
+                  title: const Text('Cashier shift'),
+                  subtitle: const Text(
+                      'Open shift, cash in/out and close with reconciliation'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CashShiftView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('expenses.view') ||
+                permissions.contains('expenses.create'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.receipt_long_outlined)),
+                  title: const Text('Expense management'),
+                  subtitle:
+                      const Text('Record expenses and review approval status'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ExpensesView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('payroll.view') ||
+                permissions.contains('payroll.manage'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.account_balance_wallet_outlined)),
+                  title: const Text('Employee Payroll'),
+                  subtitle: const Text(
+                      'Set salaries, generate monthly payroll, approve and record payments'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PayrollView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('staff.manage'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.people_alt_outlined)),
+                  title: const Text('Staff Management'),
+                  subtitle: const Text(
+                      'Create employee accounts, assign roles and branches, and manage access'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const StaffView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('staff.manage'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.fingerprint)),
+                  title: const Text('Attendance & Employee Shifts'),
+                  subtitle: const Text(
+                      'Check-in, attendance history and shift scheduling'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const AttendanceShiftView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('staff.manage'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.query_stats)),
+                  title: const Text('Employee Attendance Analytics'),
+                  subtitle: const Text(
+                      'Monthly attendance, punctuality, leave, worked hours and overtime'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
                         builder: (_) =>
-                            AiAgentView(permissions: permissions))))),
-          if (permissions.contains('settings.manage'))
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.tune)),
-                title: const Text('Restaurant settings'),
-                subtitle: const Text('Tax, discounts and receipt branding'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                      builder: (_) => const RestaurantSettingsView()),
+                            const EmployeeAttendanceAnalyticsView()),
+                  ),
                 ),
               ),
-            ),
-          if (permissions.contains('printers.view') ||
-              permissions.contains('printers.manage') ||
-              permissions.contains('printing.view'))
-            Card(
+            if (permissions.contains('inventory.view') ||
+                permissions.contains('inventory.adjust'))
+              Card(
                 child: ListTile(
-              leading: const Icon(Icons.print_outlined),
-              title: const Text('Printer management'),
-              subtitle:
-                  const Text('Printers, receipt queue and kitchen tickets'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => PrintingView(permissions: permissions))),
-            )),
-          if (permissions.contains('delivery.view_assigned') ||
-              permissions.contains('delivery.assignments.view_all'))
-            Card(
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.swap_horizontal_circle_outlined)),
+                  title: const Text('Inter-Branch Stock Transfers'),
+                  subtitle: const Text(
+                      'Request, approve, dispatch and receive stock'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const StockTransferView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('audit.view') ||
+                permissions.contains('inventory.analytics.view'))
+              Card(
                 child: ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.delivery_dining)),
-              title: const Text('Delivery management'),
-              subtitle: const Text(
-                  'Assigned orders, delivery status and COD collection'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => DeliveryView(permissions: permissions))),
-            )),
-          if (_canOpenOrders)
-            Card(
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.account_tree_outlined)),
+                  title: const Text('Multi-Branch Operations'),
+                  subtitle: const Text(
+                      'Purchase analytics, branch costs and audit history'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const BranchOperationsView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('reports.view'))
+              Card(
                 child: ListTile(
-                    leading: const Icon(Icons.receipt_long),
-                    title: const Text('Orders & Kitchen'),
-                    subtitle: const Text(
-                        'Waiter orders, order monitoring and kitchen queue'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => RestaurantOperationsView(
-                            permissions: permissions))))),
+                  leading:
+                      const CircleAvatar(child: Icon(Icons.analytics_outlined)),
+                  title: const Text('Financial reports'),
+                  subtitle: const Text(
+                      'Sales, collections, expenses, cash flow and profit'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const FinancialReportsView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('inventory.view'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.local_shipping_outlined)),
+                  title: const Text('Suppliers'),
+                  subtitle:
+                      const Text('Supplier directory and outstanding ledger'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SuppliersView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('inventory.view') ||
+                permissions.contains('inventory.manage'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.shopping_cart_checkout_outlined)),
+                  title: const Text('Purchases & supplier payments'),
+                  subtitle: const Text(
+                      'Create invoices, receive stock and record payments'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PurchasesView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('inventory.view') ||
+                permissions.contains('inventory.adjust'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.swap_horiz)),
+                  title: const Text('Stock control & valuation'),
+                  subtitle: const Text(
+                      'Branch transfers, purchase returns and stock value'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const StockControlView()),
+                  ),
+                ),
+              ),
+            if (_canOpenInventory)
+              Card(
+                  child: ListTile(
+                leading:
+                    const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
+                title: const Text('Inventory management'),
+                subtitle:
+                    const Text('Branch stock, catalog and low-stock overview'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const InventoryView())),
+              )),
+            if (_canOpenAI)
+              Card(
+                  child: ListTile(
+                      leading: const Icon(Icons.smart_toy_outlined),
+                      title: const Text('AI Agent'),
+                      subtitle: const Text(
+                          'Customer conversations and order approvals'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) =>
+                              AiAgentView(permissions: permissions))))),
+            if (permissions.contains('settings.manage'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.tune)),
+                  title: const Text('Restaurant settings'),
+                  subtitle: const Text('Tax, discounts and receipt branding'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const RestaurantSettingsView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('printers.view') ||
+                permissions.contains('printers.manage') ||
+                permissions.contains('printing.view'))
+              Card(
+                  child: ListTile(
+                leading: const Icon(Icons.print_outlined),
+                title: const Text('Printer management'),
+                subtitle:
+                    const Text('Printers, receipt queue and kitchen tickets'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => PrintingView(permissions: permissions))),
+              )),
+            if (permissions.contains('delivery.view_assigned') ||
+                permissions.contains('delivery.assignments.view_all'))
+              Card(
+                  child: ListTile(
+                leading: const CircleAvatar(child: Icon(Icons.delivery_dining)),
+                title: const Text('Delivery management'),
+                subtitle: const Text(
+                    'Assigned orders, delivery status and COD collection'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => DeliveryView(permissions: permissions))),
+              )),
+            if (_canOpenOrders)
+              Card(
+                  child: ListTile(
+                      leading: const Icon(Icons.receipt_long),
+                      title: const Text('Orders & Kitchen'),
+                      subtitle: const Text(
+                          'Waiter orders, order monitoring and kitchen queue'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => RestaurantOperationsView(
+                              permissions: permissions))))),
           ]);
           if (constraints.maxWidth < 1100) return content;
           final items = _desktopNavigationItems(permissions);
@@ -388,9 +414,9 @@ class RoleDashboardPlaceholder extends StatelessWidget {
                       label: Text('Dashboard'),
                     ),
                     ...items.map((item) => NavigationRailDestination(
-                      icon: Icon(item.icon),
-                      label: Text(item.label),
-                    )),
+                          icon: Icon(item.icon),
+                          label: Text(item.label),
+                        )),
                   ],
                 ),
               ),
@@ -440,7 +466,8 @@ List<_DashboardNavigationItem> _desktopNavigationItems(
           Icons.analytics_outlined,
           (_) => const FinancialReportsView(),
         ),
-      if (permissions.contains('payroll.view') || permissions.contains('payroll.manage'))
+      if (permissions.contains('payroll.view') ||
+          permissions.contains('payroll.manage'))
         _DashboardNavigationItem(
           'Employee Payroll',
           Icons.account_balance_wallet_outlined,
@@ -472,7 +499,6 @@ List<_DashboardNavigationItem> _desktopNavigationItems(
           (_) => const RestaurantSettingsView(),
         ),
     ];
-
 
 class DashboardSummaryPanel extends StatefulWidget {
   const DashboardSummaryPanel({super.key, required this.permissions});

@@ -341,9 +341,8 @@ class FinancialReportViewModel extends BaseViewModel {
         fileName,
         mimeType: format == 'csv' ? 'text/csv' : 'application/pdf',
       );
-      exportMessage = kIsWeb
-          ? 'Downloaded $fileName.'
-          : 'Report saved to $location.';
+      exportMessage =
+          kIsWeb ? 'Downloaded $fileName.' : 'Report saved to $location.';
     } catch (e) {
       exportMessage = e.toString();
     } finally {

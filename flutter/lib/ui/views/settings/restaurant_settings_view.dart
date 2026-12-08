@@ -404,34 +404,61 @@ class _RestaurantSettingsViewState extends State<RestaurantSettingsView> {
                 const Divider(height: 32),
                 Text('Default delivery rider',
                     style: Theme.of(context).textTheme.titleLarge),
-                const Text('This rider is preselected in POS for delivery orders. Waiters can choose another rider when creating an order.'),
+                const Text(
+                    'This rider is preselected in POS for delivery orders. Waiters can choose another rider when creating an order.'),
                 DropdownButtonFormField<String?>(
-                  value: _deliveryDrivers.any((d) => d['id'].toString() == _defaultDeliveryUserId)
+                  value: _deliveryDrivers.any(
+                          (d) => d['id'].toString() == _defaultDeliveryUserId)
                       ? _defaultDeliveryUserId
                       : null,
-                  decoration: const InputDecoration(labelText: 'Default delivery staff'),
+                  decoration: const InputDecoration(
+                      labelText: 'Default delivery staff'),
                   items: [
-                    const DropdownMenuItem<String?>(value: null, child: Text('No default rider')),
-                    ..._deliveryDrivers.map((driver) => DropdownMenuItem<String?>(
-                      value: driver['id'].toString(),
-                      child: Text('${driver['name'] ?? 'Delivery staff'}${driver['phone'] == null ? '' : ' • ${driver['phone']}'}'),
-                    )),
+                    const DropdownMenuItem<String?>(
+                        value: null, child: Text('No default rider')),
+                    ..._deliveryDrivers
+                        .map((driver) => DropdownMenuItem<String?>(
+                              value: driver['id'].toString(),
+                              child: Text(
+                                  '${driver['name'] ?? 'Delivery staff'}${driver['phone'] == null ? '' : ' • ${driver['phone']}'}'),
+                            )),
                   ],
-                  onChanged: _saving ? null : (value) => setState(() => _defaultDeliveryUserId = value),
+                  onChanged: _saving
+                      ? null
+                      : (value) =>
+                          setState(() => _defaultDeliveryUserId = value),
                 ),
                 if (_deliveryDrivers.isEmpty)
                   const ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(Icons.info_outline),
                     title: Text('No active Delivery staff found.'),
-                    subtitle: Text('Create an employee in Staff Management, assign the Delivery role and a branch, then return here.'),
+                    subtitle: Text(
+                        'Create an employee in Staff Management, assign the Delivery role and a branch, then return here.'),
                   ),
                 const Divider(height: 32),
-                Text('Delivery charges', style: Theme.of(context).textTheme.titleLarge),
-                const Text('Set a base delivery fee, an additional per-kilometre fee, and a free radius. POS distance is entered by staff; the server calculates the final fee.'),
-                TextField(controller: _deliveryBaseFee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Base delivery fee (PKR)')),
-                TextField(controller: _deliveryPerKmFee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Fee per chargeable km (PKR)')),
-                TextField(controller: _deliveryFreeRadius, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Free delivery radius (km)')),
+                Text('Delivery charges',
+                    style: Theme.of(context).textTheme.titleLarge),
+                const Text(
+                    'Set a base delivery fee, an additional per-kilometre fee, and a free radius. POS distance is entered by staff; the server calculates the final fee.'),
+                TextField(
+                    controller: _deliveryBaseFee,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                        labelText: 'Base delivery fee (PKR)')),
+                TextField(
+                    controller: _deliveryPerKmFee,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                        labelText: 'Fee per chargeable km (PKR)')),
+                TextField(
+                    controller: _deliveryFreeRadius,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                        labelText: 'Free delivery radius (km)')),
                 const Divider(height: 32),
                 Text('Order types',
                     style: Theme.of(context).textTheme.titleLarge),

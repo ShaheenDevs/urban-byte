@@ -41,7 +41,10 @@ class ExpenseService {
   }
 
   Future<List<Map<String, dynamic>>> getExpenses(
-      {String status = 'all', String? branchId, String? from, String? to}) async {
+      {String status = 'all',
+      String? branchId,
+      String? from,
+      String? to}) async {
     final query = <String, String>{
       if (status != 'all') 'status': status,
       if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,

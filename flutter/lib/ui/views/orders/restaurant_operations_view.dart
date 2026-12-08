@@ -497,8 +497,6 @@ class _KitchenState extends State<_Kitchen> {
     super.dispose();
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     final vm = widget.vm;

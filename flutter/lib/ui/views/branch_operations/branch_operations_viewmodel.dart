@@ -22,7 +22,8 @@ class BranchOperationsViewModel extends BaseViewModel {
 
   String get fromDate => _date(from);
   String get toDate => _date(to);
-  String _date(DateTime value) => '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+  String _date(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 
   Future<void> initialise() async {
     setBusy(true);
@@ -72,11 +73,15 @@ class BranchOperationsViewModel extends BaseViewModel {
           .toList();
       auditItems = [...auditItems, ...nextItems];
       auditPage = (result['pagination'] is Map
-          ? int.tryParse((result['pagination'] as Map)['page']?.toString() ?? '')
-          : null) ?? auditPage + 1;
+              ? int.tryParse(
+                  (result['pagination'] as Map)['page']?.toString() ?? '')
+              : null) ??
+          auditPage + 1;
       auditTotal = (result['pagination'] is Map
-          ? int.tryParse((result['pagination'] as Map)['total']?.toString() ?? '')
-          : null) ?? auditTotal;
+              ? int.tryParse(
+                  (result['pagination'] as Map)['total']?.toString() ?? '')
+              : null) ??
+          auditTotal;
       auditHasMore = auditItems.length < auditTotal && nextItems.isNotEmpty;
     } catch (error) {
       errorMessage = error.toString();
@@ -90,7 +95,8 @@ class BranchOperationsViewModel extends BaseViewModel {
     errorMessage = '';
     try {
       final results = await Future.wait([
-        _operations.purchaseAnalytics(from: fromDate, to: toDate, branchId: branchId),
+        _operations.purchaseAnalytics(
+            from: fromDate, to: toDate, branchId: branchId),
         _operations.auditHistory(
           branchId: branchId,
           action: auditAction,
@@ -110,7 +116,8 @@ class BranchOperationsViewModel extends BaseViewModel {
           ? auditResult['pagination'] as Map
           : const {};
       auditPage = int.tryParse(pagination['page']?.toString() ?? '') ?? 1;
-      auditTotal = int.tryParse(pagination['total']?.toString() ?? '') ?? auditItems.length;
+      auditTotal = int.tryParse(pagination['total']?.toString() ?? '') ??
+          auditItems.length;
       auditHasMore = auditItems.length < auditTotal;
     } catch (error) {
       errorMessage = error.toString();

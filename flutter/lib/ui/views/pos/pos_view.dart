@@ -104,9 +104,10 @@ class _PosViewState extends State<PosView> {
             .toList();
         _tables = tables;
         _deliveryDrivers = drivers;
-        _selectedDeliveryUserId = drivers.any((d) => d['id'].toString() == configuredDefault)
-            ? configuredDefault
-            : null;
+        _selectedDeliveryUserId =
+            drivers.any((d) => d['id'].toString() == configuredDefault)
+                ? configuredDefault
+                : null;
         _orderTypes = orderTypes;
         if (!_orderTypes.any((t) => t['key'] == _type))
           _type = _orderTypes.isNotEmpty
@@ -183,7 +184,9 @@ class _PosViewState extends State<PosView> {
     final patterns = <RegExp>[
       RegExp(r'!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)'),
       RegExp(r'@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)'),
-      RegExp(r'(?:[?&](?:q|query|destination|daddr)=)(-?\d+(?:\.\d+)?)[,%2C]+(-?\d+(?:\.\d+)?)', caseSensitive: false),
+      RegExp(
+          r'(?:[?&](?:q|query|destination|daddr)=)(-?\d+(?:\.\d+)?)[,%2C]+(-?\d+(?:\.\d+)?)',
+          caseSensitive: false),
       RegExp(r'geo:(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)'),
     ];
     for (final pattern in patterns) {
@@ -191,9 +194,12 @@ class _PosViewState extends State<PosView> {
       if (match == null) continue;
       final latitude = double.tryParse(match.group(1)!);
       final longitude = double.tryParse(match.group(2)!);
-      if (latitude != null && longitude != null &&
-          latitude >= -90 && latitude <= 90 &&
-          longitude >= -180 && longitude <= 180) {
+      if (latitude != null &&
+          longitude != null &&
+          latitude >= -90 &&
+          latitude <= 90 &&
+          longitude >= -180 &&
+          longitude <= 180) {
         return (latitude, longitude);
       }
     }
@@ -203,7 +209,8 @@ class _PosViewState extends State<PosView> {
   void _readDeliveryMapLink() {
     final coordinates = _coordinatesFromMapLink(_deliveryMapLink.text);
     if (coordinates == null) {
-      _message('Coordinates were not found. Paste a full Google Maps pin link, not a shortened maps.app.goo.gl link.');
+      _message(
+          'Coordinates were not found. Paste a full Google Maps pin link, not a shortened maps.app.goo.gl link.');
       return;
     }
     setState(() {
@@ -227,22 +234,28 @@ class _PosViewState extends State<PosView> {
       final latitudeText = _deliveryLatitude.text.trim();
       final longitudeText = _deliveryLongitude.text.trim();
       if (latitudeText.isNotEmpty != longitudeText.isNotEmpty) {
-        _message('Enter both customer latitude and longitude, or leave both blank.');
+        _message(
+            'Enter both customer latitude and longitude, or leave both blank.');
         return;
       }
       if (latitudeText.isNotEmpty) {
         final latitude = double.tryParse(latitudeText);
         final longitude = double.tryParse(longitudeText);
-        if (latitude == null || longitude == null ||
-            latitude < -90 || latitude > 90 ||
-            longitude < -180 || longitude > 180) {
+        if (latitude == null ||
+            longitude == null ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180) {
           _message('Enter valid customer GPS coordinates.');
           return;
         }
       }
     }
-    if (_type == 'delivery' && (_selectedDeliveryUserId == null ||
-        !_deliveryDrivers.any((d) => d['id'].toString() == _selectedDeliveryUserId))) {
+    if (_type == 'delivery' &&
+        (_selectedDeliveryUserId == null ||
+            !_deliveryDrivers
+                .any((d) => d['id'].toString() == _selectedDeliveryUserId))) {
       _message(_deliveryDrivers.isEmpty
           ? 'No active delivery staff is assigned to this branch. Add a Delivery employee first.'
           : 'Select a delivery rider before confirming this order.');
@@ -259,9 +272,15 @@ class _PosViewState extends State<PosView> {
                 ?.toString())
             : null,
         deliveryAddress: _type == 'delivery' ? _address.text.trim() : null,
-        deliveryDistanceKm: _type == 'delivery' ? (double.tryParse(_deliveryDistance.text.trim()) ?? 0) : null,
-        deliveryLatitude: _type == 'delivery' ? double.tryParse(_deliveryLatitude.text.trim()) : null,
-        deliveryLongitude: _type == 'delivery' ? double.tryParse(_deliveryLongitude.text.trim()) : null,
+        deliveryDistanceKm: _type == 'delivery'
+            ? (double.tryParse(_deliveryDistance.text.trim()) ?? 0)
+            : null,
+        deliveryLatitude: _type == 'delivery'
+            ? double.tryParse(_deliveryLatitude.text.trim())
+            : null,
+        deliveryLongitude: _type == 'delivery'
+            ? double.tryParse(_deliveryLongitude.text.trim())
+            : null,
         customerName:
             _customer.text.trim().isEmpty ? null : _customer.text.trim(),
         customerPhone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
@@ -280,11 +299,15 @@ class _PosViewState extends State<PosView> {
       });
       final orderId = result['id']?.toString();
       final orderNumber = result['orderNumber']?.toString() ?? orderId ?? '';
-      if (_type == 'delivery' && orderId != null && _selectedDeliveryUserId != null) {
+      if (_type == 'delivery' &&
+          orderId != null &&
+          _selectedDeliveryUserId != null) {
         try {
           await _ops.assignDelivery(orderId, _selectedDeliveryUserId!);
         } catch (assignmentError) {
-          if (mounted) _message('Order $orderNumber saved, but rider assignment failed: $assignmentError');
+          if (mounted)
+            _message(
+                'Order $orderNumber saved, but rider assignment failed: $assignmentError');
         }
       }
       final total = double.tryParse(
@@ -342,12 +365,13 @@ class _PosViewState extends State<PosView> {
                   ? null
                   : (v) => setDialogState(() => method = v ?? 'cash'),
             ),
-            if (method != 'cod') TextField(
-                controller: amount,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration:
-                    const InputDecoration(labelText: 'Amount received (PKR)')),
+            if (method != 'cod')
+              TextField(
+                  controller: amount,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                      labelText: 'Amount received (PKR)')),
             if (method != 'cash' && method != 'cod')
               TextField(
                   controller: reference,
@@ -372,8 +396,11 @@ class _PosViewState extends State<PosView> {
                         setDialogState(() => saving = true);
                         try {
                           await _payments.setCashOnDelivery(orderId: orderId);
-                          if (dialogContext.mounted) Navigator.pop(dialogContext);
-                          if (mounted) _message('Cash on delivery saved. Assign a delivery rider from Delivery Management.');
+                          if (dialogContext.mounted)
+                            Navigator.pop(dialogContext);
+                          if (mounted)
+                            _message(
+                                'Cash on delivery saved. Assign a delivery rider from Delivery Management.');
                         } catch (e) {
                           setDialogState(() => saving = false);
                           if (dialogContext.mounted) {
@@ -418,7 +445,9 @@ class _PosViewState extends State<PosView> {
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(method == 'cod' ? 'Confirm COD order' : 'Confirm received'),
+                  : Text(method == 'cod'
+                      ? 'Confirm COD order'
+                      : 'Confirm received'),
             ),
           ],
         ),
@@ -503,12 +532,12 @@ class _PosViewState extends State<PosView> {
     }
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
-            () => _productSearchFocus.requestFocus(),
-        const SingleActivator(LogicalKeyboardKey.f2):
-            () => _productSearchFocus.requestFocus(),
-        const SingleActivator(LogicalKeyboardKey.escape):
-            () => _productSearchFocus.unfocus(),
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
+            _productSearchFocus.requestFocus(),
+        const SingleActivator(LogicalKeyboardKey.f2): () =>
+            _productSearchFocus.requestFocus(),
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            _productSearchFocus.unfocus(),
         const SingleActivator(LogicalKeyboardKey.enter, control: true): () {
           if (!_loading && !_saving && _cart.isNotEmpty) _place();
         },
@@ -516,37 +545,39 @@ class _PosViewState extends State<PosView> {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-      appBar: AppBar(title: const Text('Urban Byte POS'), actions: [
-        IconButton(
-            onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh))
-      ]),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(
-                  child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(_error!, textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                            onPressed: _load, child: const Text('Retry'))
-                      ])))
-              : LayoutBuilder(builder: (context, size) {
-                  final menu = _menu(categories);
-                  final cart = _cartPanel();
-                  return size.maxWidth >= 850
-                      ? Row(children: [
-                          Expanded(flex: 3, child: menu),
-                          const VerticalDivider(width: 1),
-                          Expanded(flex: 2, child: cart)
-                        ])
-                      : Column(children: [
-                          Expanded(child: menu),
-                          const Divider(height: 1),
-                          SizedBox(height: 310, child: cart)
-                        ]);
-                }),
+          appBar: AppBar(title: const Text('Urban Byte POS'), actions: [
+            IconButton(
+                onPressed: _loading ? null : _load,
+                icon: const Icon(Icons.refresh))
+          ]),
+          body: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+                  ? Center(
+                      child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child:
+                              Column(mainAxisSize: MainAxisSize.min, children: [
+                            Text(_error!, textAlign: TextAlign.center),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                                onPressed: _load, child: const Text('Retry'))
+                          ])))
+                  : LayoutBuilder(builder: (context, size) {
+                      final menu = _menu(categories);
+                      final cart = _cartPanel();
+                      return size.maxWidth >= 850
+                          ? Row(children: [
+                              Expanded(flex: 3, child: menu),
+                              const VerticalDivider(width: 1),
+                              Expanded(flex: 2, child: cart)
+                            ])
+                          : Column(children: [
+                              Expanded(child: menu),
+                              const Divider(height: 1),
+                              SizedBox(height: 310, child: cart)
+                            ]);
+                    }),
         ),
       ),
     );
@@ -577,7 +608,8 @@ class _PosViewState extends State<PosView> {
             hintText: 'Product name or SKU',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _productSearch.text.isEmpty
-                ? const Tooltip(message: 'Ctrl+F or F2', child: Icon(Icons.keyboard))
+                ? const Tooltip(
+                    message: 'Ctrl+F or F2', child: Icon(Icons.keyboard))
                 : IconButton(
                     tooltip: 'Clear search',
                     onPressed: () {
@@ -623,13 +655,13 @@ class _PosViewState extends State<PosView> {
               onSelected: (_) => setState(() => _categoryId = null),
             ),
             ...categories.entries.map((e) => Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: ChoiceChip(
-                label: Text(e.value),
-                selected: _categoryId == e.key,
-                onSelected: (_) => setState(() => _categoryId = e.key),
-              ),
-            )),
+                  padding: const EdgeInsets.only(left: 6),
+                  child: ChoiceChip(
+                    label: Text(e.value),
+                    selected: _categoryId == e.key,
+                    onSelected: (_) => setState(() => _categoryId = e.key),
+                  ),
+                )),
           ],
         ),
       ),
@@ -660,17 +692,20 @@ class _PosViewState extends State<PosView> {
                   final branchPrices = variant == null
                       ? <Map<String, dynamic>>[]
                       : (variant['branchPrices'] as List? ?? [])
-                          .map((value) => Map<String, dynamic>.from(value as Map))
+                          .map((value) =>
+                              Map<String, dynamic>.from(value as Map))
                           .toList();
                   final selectedBranchPrices = branchPrices
-                      .where((value) =>
-                          value['branchId']?.toString() == _branchId)
+                      .where(
+                          (value) => value['branchId']?.toString() == _branchId)
                       .toList();
                   final price = variant == null
                       ? '—'
                       : (selectedBranchPrices.isNotEmpty
-                          ? selectedBranchPrices.first['salePrice']?.toString() ??
-                              variant['basePrice']?.toString() ?? '—'
+                          ? selectedBranchPrices.first['salePrice']
+                                  ?.toString() ??
+                              variant['basePrice']?.toString() ??
+                              '—'
                           : variant['basePrice']?.toString() ?? '—');
                   return Card(
                     child: InkWell(
@@ -684,7 +719,8 @@ class _PosViewState extends State<PosView> {
                             Text(p['name'].toString(),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w600)),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -773,33 +809,71 @@ class _PosViewState extends State<PosView> {
               controller: _address,
               decoration: const InputDecoration(labelText: 'Delivery address')),
           const SizedBox(height: 8),
-          TextField(controller: _deliveryDistance, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Delivery distance (km)', helperText: 'Enter approximate route distance; fee is calculated from Restaurant Settings.')),
+          TextField(
+              controller: _deliveryDistance,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                  labelText: 'Delivery distance (km)',
+                  helperText:
+                      'Enter approximate route distance; fee is calculated from Restaurant Settings.')),
           const SizedBox(height: 8),
-          const Text('Customer map pin coordinates (optional)', style: TextStyle(fontWeight: FontWeight.w600)),
+          const Text('Customer map pin coordinates (optional)',
+              style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          TextField(controller: _deliveryMapLink, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Paste Google Maps pin link', hintText: 'https://www.google.com/maps/...')),
-          Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: _readDeliveryMapLink, icon: const Icon(Icons.location_searching), label: const Text('Read coordinates from link'))),
+          TextField(
+              controller: _deliveryMapLink,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                  labelText: 'Paste Google Maps pin link',
+                  hintText: 'https://www.google.com/maps/...')),
+          Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                  onPressed: _readDeliveryMapLink,
+                  icon: const Icon(Icons.location_searching),
+                  label: const Text('Read coordinates from link'))),
           Row(children: [
-            Expanded(child: TextField(controller: _deliveryLatitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Latitude', hintText: '31.1234567'))),
+            Expanded(
+                child: TextField(
+                    controller: _deliveryLatitude,
+                    keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true, signed: true),
+                    decoration: const InputDecoration(
+                        labelText: 'Latitude', hintText: '31.1234567'))),
             const SizedBox(width: 8),
-            Expanded(child: TextField(controller: _deliveryLongitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Longitude', hintText: '73.1234567'))),
+            Expanded(
+                child: TextField(
+                    controller: _deliveryLongitude,
+                    keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true, signed: true),
+                    decoration: const InputDecoration(
+                        labelText: 'Longitude', hintText: '73.1234567'))),
           ]),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            value: _deliveryDrivers.any((d) => d['id'].toString() == _selectedDeliveryUserId)
+            value: _deliveryDrivers
+                    .any((d) => d['id'].toString() == _selectedDeliveryUserId)
                 ? _selectedDeliveryUserId
                 : null,
-            decoration: const InputDecoration(labelText: 'Assign delivery rider'),
-            items: _deliveryDrivers.map((driver) => DropdownMenuItem<String>(
-              value: driver['id'].toString(),
-              child: Text('${driver['name'] ?? 'Delivery staff'}${driver['phone'] == null ? '' : ' • ${driver['phone']}'}'),
-            )).toList(),
-            onChanged: _saving ? null : (value) => setState(() => _selectedDeliveryUserId = value),
+            decoration:
+                const InputDecoration(labelText: 'Assign delivery rider'),
+            items: _deliveryDrivers
+                .map((driver) => DropdownMenuItem<String>(
+                      value: driver['id'].toString(),
+                      child: Text(
+                          '${driver['name'] ?? 'Delivery staff'}${driver['phone'] == null ? '' : ' • ${driver['phone']}'}'),
+                    ))
+                .toList(),
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _selectedDeliveryUserId = value),
           ),
           if (_deliveryDrivers.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 6),
-              child: Text('No active Delivery-role employee is assigned to this branch. Add one in Staff Management.'),
+              child: Text(
+                  'No active Delivery-role employee is assigned to this branch. Add one in Staff Management.'),
             ),
         ],
         TextField(
@@ -825,14 +899,14 @@ class _PosViewState extends State<PosView> {
         Tooltip(
           message: 'Keyboard shortcut: Ctrl+Enter',
           child: FilledButton.icon(
-            onPressed: _saving || _cart.isEmpty ? null : _place,
-            icon: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.point_of_sale),
-            label: Text(_saving ? 'Confirming order...' : 'Confirm order')),
+              onPressed: _saving || _cart.isEmpty ? null : _place,
+              icon: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.point_of_sale),
+              label: Text(_saving ? 'Confirming order...' : 'Confirm order')),
         )
       ]));
 }

@@ -80,7 +80,7 @@ class OperationsService {
       if (status != null) 'status': status,
       if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
     };
-    final suffix = query.isEmpty ? '' : '?'+Uri(queryParameters: query).query;
+    final suffix = query.isEmpty ? '' : '?' + Uri(queryParameters: query).query;
     return _list(await _request('GET', '/delivery/assignments$suffix'));
   }
 
@@ -103,12 +103,23 @@ class OperationsService {
   }
 
   Future<String> createDeliveryTrackingLink(String assignmentId) async {
-    final data = Map<String, dynamic>.from(await _request('POST', '/delivery/assignments/$assignmentId/tracking-link') as Map);
-    return Uri.parse(apiBaseUrl).replace(path: data['trackingPath'].toString()).toString();
+    final data = Map<String, dynamic>.from(await _request(
+        'POST', '/delivery/assignments/$assignmentId/tracking-link') as Map);
+    return Uri.parse(apiBaseUrl)
+        .replace(path: data['trackingPath'].toString())
+        .toString();
   }
 
-  Future<void> updateRiderLocation(String assignmentId, {required double latitude, required double longitude, double? accuracy}) async {
-    await _request('PATCH', '/delivery/assignments/$assignmentId/location', body: {'latitude': latitude, 'longitude': longitude, if (accuracy != null) 'accuracy': accuracy});
+  Future<void> updateRiderLocation(String assignmentId,
+      {required double latitude,
+      required double longitude,
+      double? accuracy}) async {
+    await _request('PATCH', '/delivery/assignments/$assignmentId/location',
+        body: {
+          'latitude': latitude,
+          'longitude': longitude,
+          if (accuracy != null) 'accuracy': accuracy
+        });
   }
 
   Future<List<Map<String, dynamic>>> deliveryDrivers({String? branchId}) async {
@@ -118,27 +129,84 @@ class OperationsService {
     return _list(await _request('GET', '/delivery/drivers$suffix'));
   }
 
-  Future<List<Map<String, dynamic>>> deliveryHistory({String? riderId, String? branchId, String? from, String? to}) async => _list(await _request('GET', _deliveryReportPath('/delivery/history', riderId: riderId, branchId: branchId, from: from, to: to)));
-  Future<Map<String, dynamic>> deliveryCodCollections({String? riderId, String? branchId, String? from, String? to}) async => Map<String, dynamic>.from(await _request('GET', _deliveryReportPath('/delivery/reports/cod-collections', riderId: riderId, branchId: branchId, from: from, to: to)) as Map);
-  Future<Map<String, dynamic>> deliveryPerformance({String? riderId, String? branchId, String? from, String? to}) async => Map<String, dynamic>.from(await _request('GET', _deliveryReportPath('/delivery/reports/performance', riderId: riderId, branchId: branchId, from: from, to: to)) as Map);
-  String _deliveryReportPath(String path, {String? riderId, String? branchId, String? from, String? to}) {
-    final query = <String, String>{if (riderId != null) 'riderId': riderId, if (branchId != null) 'branchId': branchId, if (from != null) 'from': from, if (to != null) 'to': to};
-    return query.isEmpty ? path : path + '?' + Uri(queryParameters: query).query;
+  Future<List<Map<String, dynamic>>> deliveryHistory(
+          {String? riderId,
+          String? branchId,
+          String? from,
+          String? to}) async =>
+      _list(await _request(
+          'GET',
+          _deliveryReportPath('/delivery/history',
+              riderId: riderId, branchId: branchId, from: from, to: to)));
+  Future<Map<String, dynamic>> deliveryCodCollections(
+          {String? riderId,
+          String? branchId,
+          String? from,
+          String? to}) async =>
+      Map<String, dynamic>.from(await _request(
+          'GET',
+          _deliveryReportPath('/delivery/reports/cod-collections',
+              riderId: riderId,
+              branchId: branchId,
+              from: from,
+              to: to)) as Map);
+  Future<Map<String, dynamic>> deliveryPerformance(
+          {String? riderId,
+          String? branchId,
+          String? from,
+          String? to}) async =>
+      Map<String, dynamic>.from(await _request(
+          'GET',
+          _deliveryReportPath('/delivery/reports/performance',
+              riderId: riderId,
+              branchId: branchId,
+              from: from,
+              to: to)) as Map);
+  String _deliveryReportPath(String path,
+      {String? riderId, String? branchId, String? from, String? to}) {
+    final query = <String, String>{
+      if (riderId != null) 'riderId': riderId,
+      if (branchId != null) 'branchId': branchId,
+      if (from != null) 'from': from,
+      if (to != null) 'to': to
+    };
+    return query.isEmpty
+        ? path
+        : path + '?' + Uri(queryParameters: query).query;
   }
 
-  Future<List<Map<String, dynamic>>> deliveryCodSettlements({String? branchId, String? riderId, String? status, String? date}) async {
-    final query = <String, String>{if (branchId != null) 'branchId': branchId, if (riderId != null) 'riderId': riderId, if (status != null) 'status': status, if (date != null) 'date': date};
+  Future<List<Map<String, dynamic>>> deliveryCodSettlements(
+      {String? branchId, String? riderId, String? status, String? date}) async {
+    final query = <String, String>{
+      if (branchId != null) 'branchId': branchId,
+      if (riderId != null) 'riderId': riderId,
+      if (status != null) 'status': status,
+      if (date != null) 'date': date
+    };
     final suffix = query.isEmpty ? '' : '?' + Uri(queryParameters: query).query;
     return _list(await _request('GET', '/delivery/cod-settlements$suffix'));
   }
 
-  Future<Map<String, dynamic>> submitDeliveryCodSettlement({required String branchId, required String date, required double handedAmount, String? note}) async {
-    final data = await _request('POST', '/delivery/cod-settlements', body: {'branchId': int.parse(branchId), 'date': date, 'handedAmount': handedAmount, if (note != null && note.trim().isNotEmpty) 'note': note.trim()});
+  Future<Map<String, dynamic>> submitDeliveryCodSettlement(
+      {required String branchId,
+      required String date,
+      required double handedAmount,
+      String? note}) async {
+    final data = await _request('POST', '/delivery/cod-settlements', body: {
+      'branchId': int.parse(branchId),
+      'date': date,
+      'handedAmount': handedAmount,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim()
+    });
     return Map<String, dynamic>.from(data as Map);
   }
 
-  Future<void> reviewDeliveryCodSettlement(String id, {required bool approve, String? note}) async {
-    await _request('PATCH', '/delivery/cod-settlements/$id/review', body: {'approve': approve, if (note != null && note.trim().isNotEmpty) 'note': note.trim()});
+  Future<void> reviewDeliveryCodSettlement(String id,
+      {required bool approve, String? note}) async {
+    await _request('PATCH', '/delivery/cod-settlements/$id/review', body: {
+      'approve': approve,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim()
+    });
   }
 
   Future<void> assignDelivery(String orderId, String deliveryUserId) async {

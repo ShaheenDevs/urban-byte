@@ -42,9 +42,7 @@ class _CashShiftViewState extends State<CashShiftView> {
       final results = await Future.wait([
         _service.current(branchId: branch),
         _service.history(
-            branchId: branch,
-            from: dateText(fromDate),
-            to: dateText(today)),
+            branchId: branch, from: dateText(fromDate), to: dateText(today)),
       ]);
       final shifts = results[0];
       final history = results[1];
@@ -187,8 +185,8 @@ class _CashShiftViewState extends State<CashShiftView> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(
-                dialogContext, controller.text.trim()),
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
             child: Text(approve ? 'Approve' : 'Reject'),
           ),
         ],
@@ -204,9 +202,8 @@ class _CashShiftViewState extends State<CashShiftView> {
       } else {
         await _service.rejectReconciliation(id, note);
       }
-      _message(approve
-          ? 'Reconciliation approved.'
-          : 'Reconciliation rejected.');
+      _message(
+          approve ? 'Reconciliation approved.' : 'Reconciliation rejected.');
       await _load();
     } catch (e) {
       if (mounted) _message(e.toString());
@@ -216,8 +213,7 @@ class _CashShiftViewState extends State<CashShiftView> {
   }
 
   Widget _historyCard(Map<String, dynamic> shift) {
-    dynamic field(String camel, String snake) =>
-        shift[camel] ?? shift[snake];
+    dynamic field(String camel, String snake) => shift[camel] ?? shift[snake];
     final status = (field('reconciliationStatus', 'reconciliation_status') ??
             'not_submitted')
         .toString();
@@ -227,7 +223,8 @@ class _CashShiftViewState extends State<CashShiftView> {
         .where((branch) => branch.id == branchId)
         .map((branch) => branch.name)
         .toList();
-    final branchName = branchNames.isEmpty ? 'Branch $branchId' : branchNames.first;
+    final branchName =
+        branchNames.isEmpty ? 'Branch $branchId' : branchNames.first;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -237,9 +234,11 @@ class _CashShiftViewState extends State<CashShiftView> {
             Text('Shift #${shift['id']} · $branchName',
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text('Expected: PKR ${field('expectedCash', 'expected_cash') ?? '—'}'),
+            Text(
+                'Expected: PKR ${field('expectedCash', 'expected_cash') ?? '—'}'),
             Text('Counted: PKR ${field('actualCash', 'actual_cash') ?? '—'}'),
-            Text('Variance: PKR ${field('cashVariance', 'cash_variance') ?? '—'}'),
+            Text(
+                'Variance: PKR ${field('cashVariance', 'cash_variance') ?? '—'}'),
             Text('Status: ${status.replaceAll('_', ' ')}'),
             if (pending)
               Align(

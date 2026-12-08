@@ -46,10 +46,12 @@ class StaffView extends StackedView<StaffViewModel> {
                                   final roles = (user['roles'] as List? ?? [])
                                       .map((r) => (r as Map)['name'] ?? '')
                                       .join(', ');
-                                  final branchNames = (user['branches'] as List? ?? [])
-                                      .map((b) => (b as Map)['name'] ?? '')
-                                      .where((name) => name.toString().isNotEmpty)
-                                      .join(', ');
+                                  final branchNames =
+                                      (user['branches'] as List? ?? [])
+                                          .map((b) => (b as Map)['name'] ?? '')
+                                          .where((name) =>
+                                              name.toString().isNotEmpty)
+                                          .join(', ');
                                   return ListTile(
                                       leading: CircleAvatar(
                                           child: Text((user['name'] ?? '?')
@@ -65,29 +67,64 @@ class StaffView extends StackedView<StaffViewModel> {
                                         tooltip: 'Staff actions',
                                         onSelected: (action) async {
                                           if (action == 'edit') {
-                                            await _showEdit(context, model, user);
+                                            await _showEdit(
+                                                context, model, user);
                                           } else if (action == 'permissions') {
-                                            await _showPermissions(context, model, user);
+                                            await _showPermissions(
+                                                context, model, user);
                                           } else if (action == 'history') {
-                                            await _showHistory(context, model, user);
+                                            await _showHistory(
+                                                context, model, user);
                                           } else if (action == 'toggle') {
-                                            await model.setActive(user, user['isActive'] != true);
+                                            await model.setActive(
+                                                user, user['isActive'] != true);
                                           }
                                         },
                                         itemBuilder: (_) => [
-                                          const PopupMenuItem(value: 'permissions', child: ListTile(leading: Icon(Icons.admin_panel_settings_outlined), title: Text('Permissions'), dense: true)),
-                                          const PopupMenuItem(value: 'history', child: ListTile(leading: Icon(Icons.history), title: Text('Audit history'), dense: true)),
-                                          const PopupMenuItem(value: 'edit', child: ListTile(
-                                            leading: Icon(Icons.edit_outlined), title: Text('Edit staff'), dense: true)),
-                                          PopupMenuItem(value: 'toggle', child: ListTile(
-                                            leading: Icon(user['isActive'] == true ? Icons.block : Icons.check_circle_outline),
-                                            title: Text(user['isActive'] == true ? 'Deactivate' : 'Activate'), dense: true)),
+                                          const PopupMenuItem(
+                                              value: 'permissions',
+                                              child: ListTile(
+                                                  leading: Icon(Icons
+                                                      .admin_panel_settings_outlined),
+                                                  title: Text('Permissions'),
+                                                  dense: true)),
+                                          const PopupMenuItem(
+                                              value: 'history',
+                                              child: ListTile(
+                                                  leading: Icon(Icons.history),
+                                                  title: Text('Audit history'),
+                                                  dense: true)),
+                                          const PopupMenuItem(
+                                              value: 'edit',
+                                              child: ListTile(
+                                                  leading:
+                                                      Icon(Icons.edit_outlined),
+                                                  title: Text('Edit staff'),
+                                                  dense: true)),
+                                          PopupMenuItem(
+                                              value: 'toggle',
+                                              child: ListTile(
+                                                  leading: Icon(user[
+                                                              'isActive'] ==
+                                                          true
+                                                      ? Icons.block
+                                                      : Icons
+                                                          .check_circle_outline),
+                                                  title: Text(
+                                                      user['isActive'] == true
+                                                          ? 'Deactivate'
+                                                          : 'Activate'),
+                                                  dense: true)),
                                         ],
                                         child: Padding(
                                           padding: const EdgeInsets.all(8),
                                           child: Icon(
-                                            user['isActive'] == true ? Icons.check_circle : Icons.block,
-                                            color: user['isActive'] == true ? Colors.green : Colors.grey,
+                                            user['isActive'] == true
+                                                ? Icons.check_circle
+                                                : Icons.block,
+                                            color: user['isActive'] == true
+                                                ? Colors.green
+                                                : Colors.grey,
                                           ),
                                         ),
                                       ));
@@ -96,8 +133,8 @@ class StaffView extends StackedView<StaffViewModel> {
     );
   }
 
-  Future<void> _showEdit(
-      BuildContext context, StaffViewModel model, Map<String, dynamic> user) async {
+  Future<void> _showEdit(BuildContext context, StaffViewModel model,
+      Map<String, dynamic> user) async {
     final form = GlobalKey<FormState>();
     final name = TextEditingController(text: user['name']?.toString() ?? '');
     final contact = TextEditingController(
@@ -132,18 +169,27 @@ class StaffView extends StackedView<StaffViewModel> {
                   TextFormField(
                     controller: name,
                     decoration: const InputDecoration(labelText: 'Full name'),
-                    validator: (v) => v == null || v.trim().length < 2 ? 'Enter a valid name' : null,
+                    validator: (v) => v == null || v.trim().length < 2
+                        ? 'Enter a valid name'
+                        : null,
                   ),
                   TextFormField(
                     controller: contact,
-                    decoration: const InputDecoration(labelText: 'Email or phone'),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Email or phone required' : null,
+                    decoration:
+                        const InputDecoration(labelText: 'Email or phone'),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Email or phone required'
+                        : null,
                   ),
                   TextFormField(
                     controller: password,
                     obscureText: true,
-                    decoration: const InputDecoration(labelText: 'New password (leave blank to keep current)'),
-                    validator: (v) => v != null && v.isNotEmpty && v.length < 12 ? 'Minimum 12 characters' : null,
+                    decoration: const InputDecoration(
+                        labelText:
+                            'New password (leave blank to keep current)'),
+                    validator: (v) => v != null && v.isNotEmpty && v.length < 12
+                        ? 'Minimum 12 characters'
+                        : null,
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -151,9 +197,12 @@ class StaffView extends StackedView<StaffViewModel> {
                     value: active,
                     onChanged: (value) => setState(() => active = value),
                   ),
-                  const Align(alignment: Alignment.centerLeft, child: Text('Roles')),
+                  const Align(
+                      alignment: Alignment.centerLeft, child: Text('Roles')),
                   const SizedBox(height: 12),
-                  const Align(alignment: Alignment.centerLeft, child: Text('Assigned branches')),
+                  const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Assigned branches')),
                   ...branches.map((branch) {
                     final id = int.tryParse(branch['id'].toString());
                     if (id == null) return const SizedBox.shrink();
@@ -163,7 +212,11 @@ class StaffView extends StackedView<StaffViewModel> {
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       onChanged: (value) => setState(() {
-                        if (value == true) { selectedBranches.add(id); } else { selectedBranches.remove(id); }
+                        if (value == true) {
+                          selectedBranches.add(id);
+                        } else {
+                          selectedBranches.remove(id);
+                        }
                       }),
                     );
                   }),
@@ -189,7 +242,9 @@ class StaffView extends StackedView<StaffViewModel> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel')),
             FilledButton(
               onPressed: () {
                 if (form.currentState!.validate() && selected.isNotEmpty) {
@@ -219,14 +274,17 @@ class StaffView extends StackedView<StaffViewModel> {
     password.dispose();
   }
 
-  Future<void> _showPermissions(BuildContext context, StaffViewModel model, Map<String, dynamic> user) async {
+  Future<void> _showPermissions(BuildContext context, StaffViewModel model,
+      Map<String, dynamic> user) async {
     final permissions = await model.loadPermissions();
     if (!context.mounted) return;
     final existing = <int, String>{};
     for (final item in (user['permissionOverrides'] as List? ?? const [])) {
       final key = (item as Map)['key']?.toString();
       final match = permissions.where((p) => p['permissionKey'] == key);
-      if (match.isNotEmpty) existing[int.parse(match.first['id'].toString())] = item['effect'].toString();
+      if (match.isNotEmpty)
+        existing[int.parse(match.first['id'].toString())] =
+            item['effect'].toString();
     }
     await showDialog<void>(
       context: context,
@@ -242,8 +300,10 @@ class StaffView extends StackedView<StaffViewModel> {
                 if (id == null) return const SizedBox.shrink();
                 final effect = existing[id];
                 return ListTile(
-                  title: Text(permission['name'] ?? permission['permissionKey'] ?? ''),
-                  subtitle: Text('${permission['module'] ?? ''} • ${permission['permissionKey'] ?? ''}'),
+                  title: Text(
+                      permission['name'] ?? permission['permissionKey'] ?? ''),
+                  subtitle: Text(
+                      '${permission['module'] ?? ''} • ${permission['permissionKey'] ?? ''}'),
                   trailing: PopupMenuButton<String>(
                     initialValue: effect ?? 'inherit',
                     onSelected: (value) async {
@@ -252,16 +312,19 @@ class StaffView extends StackedView<StaffViewModel> {
                           await model.removeOverride(user['id'].toString(), id);
                           existing.remove(id);
                         } else {
-                          await model.setOverride(user['id'].toString(), id, value);
+                          await model.setOverride(
+                              user['id'].toString(), id, value);
                           existing[id] = value;
                         }
                         setState(() {});
                       } catch (e) {
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(e.toString())));
                       }
                     },
                     itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'inherit', child: Text('Use role default')),
+                      PopupMenuItem(
+                          value: 'inherit', child: Text('Use role default')),
                       PopupMenuItem(value: 'allow', child: Text('Allow')),
                       PopupMenuItem(value: 'deny', child: Text('Deny')),
                     ],
@@ -271,13 +334,18 @@ class StaffView extends StackedView<StaffViewModel> {
               }).toList(),
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Close'))
+          ],
         ),
       ),
     );
   }
 
-  Future<void> _showHistory(BuildContext context, StaffViewModel model, Map<String, dynamic> user) async {
+  Future<void> _showHistory(BuildContext context, StaffViewModel model,
+      Map<String, dynamic> user) async {
     final rows = await model.loadHistory(user['id'].toString());
     if (!context.mounted) return;
     await showDialog<void>(
@@ -290,14 +358,21 @@ class StaffView extends StackedView<StaffViewModel> {
               ? const Text('No audit events recorded yet.')
               : ListView(
                   shrinkWrap: true,
-                  children: rows.map((row) => ListTile(
-                    leading: const Icon(Icons.history),
-                    title: Text(row['action']?.toString() ?? 'Updated'),
-                    subtitle: Text('${row['createdAt'] ?? ''}\\n${row['metadata'] ?? {}}'),
-                  )).toList(),
+                  children: rows
+                      .map((row) => ListTile(
+                            leading: const Icon(Icons.history),
+                            title: Text(row['action']?.toString() ?? 'Updated'),
+                            subtitle: Text(
+                                '${row['createdAt'] ?? ''}\\n${row['metadata'] ?? {}}'),
+                          ))
+                      .toList(),
                 ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Close'))
+        ],
       ),
     );
   }
@@ -356,17 +431,27 @@ class StaffView extends StackedView<StaffViewModel> {
                                           alignment: Alignment.centerLeft,
                                           child: Text('Roles')),
                                       const SizedBox(height: 12),
-                                      const Align(alignment: Alignment.centerLeft, child: Text('Assigned branches')),
+                                      const Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Text('Assigned branches')),
                                       ...branches.map((branch) {
-                                        final id = int.tryParse(branch['id'].toString());
-                                        if (id == null) return const SizedBox.shrink();
+                                        final id = int.tryParse(
+                                            branch['id'].toString());
+                                        if (id == null)
+                                          return const SizedBox.shrink();
                                         return CheckboxListTile(
                                           value: selectedBranches.contains(id),
-                                          title: Text(branch['name'] ?? branch['code'] ?? 'Branch'),
+                                          title: Text(branch['name'] ??
+                                              branch['code'] ??
+                                              'Branch'),
                                           dense: true,
                                           contentPadding: EdgeInsets.zero,
                                           onChanged: (v) => setState(() {
-                                            if (v == true) { selectedBranches.add(id); } else { selectedBranches.remove(id); }
+                                            if (v == true) {
+                                              selectedBranches.add(id);
+                                            } else {
+                                              selectedBranches.remove(id);
+                                            }
                                           }),
                                         );
                                       }),
@@ -404,12 +489,13 @@ class StaffView extends StackedView<StaffViewModel> {
                     ])));
     if (!context.mounted) return;
     // Creation is submitted only after explicit confirmation in the dialog.
-    if (confirmed == true && selected.isNotEmpty &&
+    if (confirmed == true &&
+        selected.isNotEmpty &&
         name.text.trim().isNotEmpty &&
         contact.text.trim().isNotEmpty &&
         password.text.length >= 12) {
-      await model.create(
-          name.text, contact.text, password.text, selected.toList(), selectedBranches.toList());
+      await model.create(name.text, contact.text, password.text,
+          selected.toList(), selectedBranches.toList());
     }
     name.dispose();
     contact.dispose();
@@ -456,15 +542,22 @@ class StaffViewModel extends BaseViewModel {
     }
   }
 
-  Future<List<Map<String, dynamic>>> loadBranches() async => _service.getBranches();
-  Future<List<Map<String, dynamic>>> loadPermissions() async => _service.getPermissions();
-  Future<List<Map<String, dynamic>>> loadHistory(String userId) async => _service.getAuditHistory(userId: userId);
-  Future<void> setOverride(String userId, int permissionId, String effect) async {
-    await _service.setPermissionOverride(userId: userId, permissionId: permissionId, effect: effect);
+  Future<List<Map<String, dynamic>>> loadBranches() async =>
+      _service.getBranches();
+  Future<List<Map<String, dynamic>>> loadPermissions() async =>
+      _service.getPermissions();
+  Future<List<Map<String, dynamic>>> loadHistory(String userId) async =>
+      _service.getAuditHistory(userId: userId);
+  Future<void> setOverride(
+      String userId, int permissionId, String effect) async {
+    await _service.setPermissionOverride(
+        userId: userId, permissionId: permissionId, effect: effect);
     await load();
   }
+
   Future<void> removeOverride(String userId, int permissionId) async {
-    await _service.removePermissionOverride(userId: userId, permissionId: permissionId);
+    await _service.removePermissionOverride(
+        userId: userId, permissionId: permissionId);
     await load();
   }
 
@@ -506,18 +599,25 @@ class StaffViewModel extends BaseViewModel {
           .map((role) => int.tryParse((role as Map)['id'].toString()))
           .whereType<int>()
           .toList(),
-      (user['branches'] as List? ?? const []).map((b) => int.tryParse((b as Map)['id'].toString())).whereType<int>().toList(),
+      (user['branches'] as List? ?? const [])
+          .map((b) => int.tryParse((b as Map)['id'].toString()))
+          .whereType<int>()
+          .toList(),
       active,
       '',
     );
   }
 
-  Future<void> create(
-      String name, String contact, String password, List<int> roles, List<int> branches) async {
+  Future<void> create(String name, String contact, String password,
+      List<int> roles, List<int> branches) async {
     setBusy(true);
     try {
       await _service.createStaff(
-          name: name, contact: contact, password: password, roleIds: roles, branchIds: branches);
+          name: name,
+          contact: contact,
+          password: password,
+          roleIds: roles,
+          branchIds: branches);
       await load();
     } catch (e) {
       errorMessage = e.toString();

@@ -27,8 +27,10 @@ class AttendanceShiftService {
     };
     final response = switch (method) {
       'GET' => await _client.get(target, headers: headers),
-      'POST' => await _client.post(target, headers: headers, body: jsonEncode(body ?? {})),
-      'PATCH' => await _client.patch(target, headers: headers, body: jsonEncode(body ?? {})),
+      'POST' => await _client.post(target,
+          headers: headers, body: jsonEncode(body ?? {})),
+      'PATCH' => await _client.patch(target,
+          headers: headers, body: jsonEncode(body ?? {})),
       _ => throw const AttendanceShiftException('Unsupported request method.'),
     };
     Map<String, dynamic> payload;
@@ -37,13 +39,17 @@ class AttendanceShiftService {
     } catch (_) {
       throw const AttendanceShiftException('Unable to read server response.');
     }
-    if (response.statusCode < 200 || response.statusCode >= 300 || payload['success'] != true) {
-      throw AttendanceShiftException(payload['message']?.toString() ?? 'Request failed.');
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        payload['success'] != true) {
+      throw AttendanceShiftException(
+          payload['message']?.toString() ?? 'Request failed.');
     }
     return payload['data'];
   }
 
-  Future<Map<String, dynamic>> attendanceAnalytics({required int year, required int month, String? branchId}) async {
+  Future<Map<String, dynamic>> attendanceAnalytics(
+      {required int year, required int month, String? branchId}) async {
     final data = await _request('GET', '/attendance/analytics', query: {
       'year': year.toString(),
       'month': month.toString(),
@@ -52,16 +58,19 @@ class AttendanceShiftService {
     return Map<String, dynamic>.from(data as Map);
   }
 
-  Future<List<Map<String, dynamic>>> overtimeRequests({String? branchId, String? periodMonth, String? status}) async {
+  Future<List<Map<String, dynamic>>> overtimeRequests(
+      {String? branchId, String? periodMonth, String? status}) async {
     final data = await _request('GET', '/attendance/overtime', query: {
       if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
-      if (periodMonth != null && periodMonth.isNotEmpty) 'periodMonth': periodMonth,
+      if (periodMonth != null && periodMonth.isNotEmpty)
+        'periodMonth': periodMonth,
       if (status != null && status.isNotEmpty) 'status': status,
     });
     return _rows(data);
   }
 
-  Future<void> decideOvertime(String id, String decision, {String? note}) async {
+  Future<void> decideOvertime(String id, String decision,
+      {String? note}) async {
     await _request('PATCH', '/attendance/overtime/$id/decision', body: {
       'decision': decision,
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
@@ -83,7 +92,8 @@ class AttendanceShiftService {
     return data is Map ? Map<String, dynamic>.from(data) : null;
   }
 
-  Future<List<Map<String, dynamic>>> myAttendanceHistory({String? from, String? to}) async {
+  Future<List<Map<String, dynamic>>> myAttendanceHistory(
+      {String? from, String? to}) async {
     final data = await _request('GET', '/attendance/me/history', query: {
       if (from != null) 'from': from,
       if (to != null) 'to': to,
@@ -93,7 +103,9 @@ class AttendanceShiftService {
   }
 
   Future<List<Map<String, dynamic>>> attendanceHistory({
-    String? branchId, String? from, String? to,
+    String? branchId,
+    String? from,
+    String? to,
   }) async {
     final data = await _request('GET', '/attendance', query: {
       if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
@@ -114,13 +126,15 @@ class AttendanceShiftService {
       'branchId': int.parse(branchId),
       'userId': int.parse(userId),
       'checkInAt': checkInAt.toUtc().toIso8601String(),
-      if (checkOutAt != null) 'checkOutAt': checkOutAt.toUtc().toIso8601String(),
+      if (checkOutAt != null)
+        'checkOutAt': checkOutAt.toUtc().toIso8601String(),
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
     });
     return Map<String, dynamic>.from(data as Map);
   }
 
-  Future<Map<String, dynamic>> checkIn({required String branchId, String? note}) async {
+  Future<Map<String, dynamic>> checkIn(
+      {required String branchId, String? note}) async {
     final data = await _request('POST', '/attendance/check-in', body: {
       'branchId': int.parse(branchId),
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
@@ -136,7 +150,10 @@ class AttendanceShiftService {
   }
 
   Future<List<Map<String, dynamic>>> shifts({
-    String? branchId, String? from, String? to, String? status,
+    String? branchId,
+    String? from,
+    String? to,
+    String? status,
   }) async {
     final data = await _request('GET', '/employee-shifts', query: {
       if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
@@ -170,9 +187,9 @@ class AttendanceShiftService {
     await _request('PATCH', '/employee-shifts/$id/cancel');
   }
 
-
   Future<Map<String, dynamic>> attendancePolicy(String branchId) async {
-    final data = await _request('GET', '/attendance/policy', query: {'branchId': branchId});
+    final data = await _request('GET', '/attendance/policy',
+        query: {'branchId': branchId});
     return Map<String, dynamic>.from(data as Map);
   }
 
@@ -191,7 +208,8 @@ class AttendanceShiftService {
     return Map<String, dynamic>.from(data as Map);
   }
 
-  Future<List<Map<String, dynamic>>> leaveRequests({String? branchId, String? status}) async {
+  Future<List<Map<String, dynamic>>> leaveRequests(
+      {String? branchId, String? status}) async {
     final data = await _request('GET', '/attendance/leaves', query: {
       if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
       if (status != null && status.isNotEmpty) 'status': status,
@@ -221,12 +239,16 @@ class AttendanceShiftService {
   }
 
   Future<void> decideLeave(String id, String decision) async {
-    await _request('PATCH', '/attendance/leaves/$id/decision', body: {'decision': decision});
+    await _request('PATCH', '/attendance/leaves/$id/decision',
+        body: {'decision': decision});
   }
 
   List<Map<String, dynamic>> _rows(dynamic data) {
     if (data is! List) return [];
-    return data.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
+    return data
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
   }
 }
 

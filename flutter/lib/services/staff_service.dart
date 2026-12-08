@@ -55,18 +55,24 @@ class StaffService {
   }
 
   Future<List<Map<String, dynamic>>> _getList(String path) async {
-    final response = await http.get(Uri.parse('$_baseUrl$path'), headers: await _headers);
+    final response =
+        await http.get(Uri.parse('$_baseUrl$path'), headers: await _headers);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception('Unable to load $path (${response.statusCode}).');
     }
     final decoded = jsonDecode(response.body);
     final data = decoded is Map ? decoded['data'] : null;
     if (data is! List) return [];
-    return data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    return data
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
   }
 
-  Future<List<Map<String, dynamic>>> getBranches() => _getList('/staff/branches');
-  Future<List<Map<String, dynamic>>> getPermissions() => _getList('/staff/permissions');
+  Future<List<Map<String, dynamic>>> getBranches() =>
+      _getList('/staff/branches');
+  Future<List<Map<String, dynamic>>> getPermissions() =>
+      _getList('/staff/permissions');
   Future<List<Map<String, dynamic>>> getAuditHistory({String? userId}) =>
       _getList('/staff/audit${userId == null ? '' : '?userId=$userId'}');
 
@@ -126,7 +132,8 @@ class StaffService {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final decoded = jsonDecode(response.body);
       final message = decoded is Map ? decoded['message'] : null;
-      throw Exception(message ?? 'Unable to update staff (${response.statusCode}).');
+      throw Exception(
+          message ?? 'Unable to update staff (${response.statusCode}).');
     }
   }
 

@@ -22,9 +22,8 @@ class _ConsolidatedOwnerDashboardViewState
       '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
   double _number(dynamic value) =>
       double.tryParse(value?.toString() ?? '') ?? 0;
-  String _money(dynamic value) => value == null
-      ? 'N/A'
-      : 'PKR ${_number(value).toStringAsFixed(2)}';
+  String _money(dynamic value) =>
+      value == null ? 'N/A' : 'PKR ${_number(value).toStringAsFixed(2)}';
 
   @override
   void initState() {
@@ -200,8 +199,8 @@ class _ConsolidatedOwnerDashboardViewState
                                     prominent: true),
                                 _metric(context, 'Operating expenses',
                                     totals['operatingExpenses']),
-                                _metric(context, 'Net profit',
-                                    totals['netProfit'],
+                                _metric(
+                                    context, 'Net profit', totals['netProfit'],
                                     prominent: true),
                                 _metric(context, 'Cash net movement',
                                     totals['cashMovement']),
@@ -262,8 +261,8 @@ class _ConsolidatedOwnerDashboardViewState
                                     _detail('Operating expenses',
                                         branch['operatingExpenses']),
                                     _detail('Net profit', branch['netProfit']),
-                                    _detail('Collections',
-                                        branch['collections']),
+                                    _detail(
+                                        'Collections', branch['collections']),
                                     _detail('Cash movement',
                                         branch['cashMovement']),
                                     _detail('Received purchases',
