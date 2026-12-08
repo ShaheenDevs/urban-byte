@@ -11,6 +11,7 @@ import '../printing/printing_view.dart';
 import '../delivery/delivery_view.dart';
 import '../staff/staff_view.dart';
 import '../pos/pos_view.dart';
+import '../menu/menu_management_view.dart';
 import '../payments/payment_verification_view.dart';
 import '../cash_shift/cash_shift_view.dart';
 import '../reports/financial_reports_view.dart';
@@ -118,6 +119,18 @@ class RoleDashboardPlaceholder extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const PosView()),
+                  ),
+                ),
+              ),
+            if (permissions.contains('menu.manage'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.restaurant_menu)),
+                  title: const Text('Menu Management'),
+                  subtitle: const Text('Add, edit and archive menu items, prices and categories'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MenuManagementView()),
                   ),
                 ),
               ),
