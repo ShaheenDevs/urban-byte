@@ -122,4 +122,52 @@ class ReportService {
     return Map<String, dynamic>.from(payload['data'] as Map);
   }
 
+
+  Future<List<Map<String, dynamic>>> performanceTargets({
+    required String periodMonth,
+    String? branchId,
+  }) async {
+    final token = await _storage.read(key: 'access_token');
+    if (token == null || token.isEmpty) throw Exception('Please sign in again.');
+    final query = <String, String>{
+      'periodMonth': periodMonth,
+      if (branchId != null) 'branchId': branchId,
+    };
+    final uri = Uri.parse('$apiBaseUrl/reports/performance-targets')
+        .replace(queryParameters: query);
+    final response = await _client.get(uri, headers: {'Authorization': 'Bearer $token'});
+    final payload = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode < 200 || response.statusCode >= 300 || payload['success'] != true) {
+      throw Exception(payload['message']?.toString() ?? 'Unable to load performance targets.');
+    }
+    return (payload['data'] as List? ?? [])
+        .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
+  Future<void> savePerformanceTarget({
+    required String branchId,
+    required String userId,
+    required String periodMonth,
+    required String targetType,
+    required double targetValue,
+  }) async {
+    final token = await _storage.read(key: 'access_token');
+    if (token == null || token.isEmpty) throw Exception('Please sign in again.');
+    final uri = Uri.parse('$apiBaseUrl/reports/performance-targets');
+    final response = await _client.put(uri,
+      headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'branchId': int.parse(branchId),
+        'userId': int.parse(userId),
+        'periodMonth': periodMonth,
+        'targetType': targetType,
+        'targetValue': targetValue,
+      }),
+    );
+    final payload = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode < 200 || response.statusCode >= 300 || payload['success'] != true) {
+      throw Exception(payload['message']?.toString() ?? 'Unable to save performance target.');
+    }
+  }
+
 }
