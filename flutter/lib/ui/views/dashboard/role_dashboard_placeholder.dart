@@ -12,6 +12,7 @@ import '../pos/pos_view.dart';
 import '../payments/payment_verification_view.dart';
 import '../cash_shift/cash_shift_view.dart';
 import '../reports/financial_reports_view.dart';
+import '../reports/employee_productivity_view.dart';
 import '../branch_operations/branch_operations_view.dart';
 import '../attendance_shifts/attendance_shift_view.dart';
 import '../attendance_analytics/employee_attendance_analytics_view.dart';
@@ -251,6 +252,22 @@ class RoleDashboardPlaceholder extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                         builder: (_) => const BranchOperationsView()),
+                  ),
+                ),
+              ),
+
+            if (permissions.contains('reports.view'))
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.groups_2_outlined)),
+                  title: const Text('Employee Productivity'),
+                  subtitle: const Text(
+                      'Waiter sales, order outcomes and kitchen preparation performance'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const EmployeeProductivityView()),
                   ),
                 ),
               ),
