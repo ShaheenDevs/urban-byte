@@ -53,7 +53,7 @@ class _EmployeePerformanceTargetsPanelState extends State<EmployeePerformanceTar
     setState(() { _loading = true; _error = null; });
     try {
       final targets = await _reports.performanceTargets(periodMonth: widget.periodMonth, branchId: _branchId);
-      final staff = await _staffApi.getStaff(active: true);
+      final staff = widget.canManage ? await _staffApi.getStaff(active: true) : <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
         _targets = targets; _staff = staff;
