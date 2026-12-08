@@ -5,4 +5,5 @@ router.post('/',requirePermission('orders.create'),c.create);
 router.get('/',requireAnyPermission('orders.view_own','orders.view_all'),c.list);
 router.get('/:orderId',requireAnyPermission('orders.view_own','orders.view_all'),c.get);
 router.patch('/:orderId/status',requirePermission('orders.status.update'),c.updateStatus);
+router.patch('/:orderId/assignment',requirePermission('orders.assign'),c.assignWaiter);
 module.exports=router;
