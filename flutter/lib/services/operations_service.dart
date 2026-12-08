@@ -27,6 +27,59 @@ class OperationsService {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  Future<List<Map<String, dynamic>>> menuCategories() async =>
+      _list(await _request('GET', '/menu/categories'));
+
+  Future<Map<String, dynamic>> createMenuCategory(
+          {required String name, String? description}) async =>
+      Map<String, dynamic>.from(await _request('POST', '/menu/categories',
+          body: {'name': name, if (description != null) 'description': description}) as Map);
+
+  Future<void> updateMenuCategory(String id,
+      {required String name, String? description}) async {
+    await _request('PATCH', '/menu/categories/$id',
+        body: {'name': name, if (description != null) 'description': description});
+  }
+
+  Future<void> archiveMenuCategory(String id) async {
+    await _request('DELETE', '/menu/categories/$id');
+  }
+
+  Future<Map<String, dynamic>> createMenuProduct({
+    required String name,
+    required String categoryId,
+    String? description,
+    required double price,
+    String variantName = 'Regular',
+  }) async =>
+      Map<String, dynamic>.from(await _request('POST', '/menu/products', body: {
+        'name': name,
+        'categoryId': int.parse(categoryId),
+        if (description != null) 'description': description,
+        'variants': [
+          {'name': variantName, 'basePrice': price, 'isDefault': true}
+        ]
+      }) as Map);
+
+  Future<void> updateMenuProduct({
+    required String id,
+    required String name,
+    required String categoryId,
+    String? description,
+    required List<Map<String, dynamic>> variants,
+  }) async {
+    await _request('PATCH', '/menu/products/$id', body: {
+      'name': name,
+      'categoryId': int.parse(categoryId),
+      'description': description,
+      'variants': variants,
+    });
+  }
+
+  Future<void> archiveMenuProduct(String id) async {
+    await _request('DELETE', '/menu/products/$id');
+  }
+
   Future<List<Map<String, dynamic>>> menu({String? branchId}) async {
     final suffix = branchId == null || branchId.isEmpty
         ? ''
@@ -302,6 +355,8 @@ class OperationsService {
       'GET' => await _client.get(uri, headers: headers),
       'POST' => await _client.post(uri, headers: headers, body: encoded),
       'PATCH' => await _client.patch(uri, headers: headers, body: encoded),
+      'PUT' => await _client.put(uri, headers: headers, body: encoded),
+      'DELETE' => await _client.delete(uri, headers: headers, body: encoded),
       _ => throw const OperationsException('Unsupported operation.')
     };
     Map<String, dynamic> payload;
