@@ -20,7 +20,7 @@ String resolveApiBaseUrl({
         );
   }
 
-  return 'http://192.168.1.8:4000/api/v1';
+  return 'http://192.168.1.7:4000/api/v1';
 }
 
 final String apiBaseUrl = resolveApiBaseUrl(
