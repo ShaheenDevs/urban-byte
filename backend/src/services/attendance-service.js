@@ -200,7 +200,10 @@ async function analytics(restaurantId, actor, query = {}) {
     return employees.get(key);
   };
   // Some Sequelize associations expose branch on the shift/record only when explicitly included.
-  const branchRows = await Branch.findAll({ where: { restaurantId, ...branchWhere }, attributes: ['id', 'name'] });
+  const branchLookupWhere = branchId !== null
+    ? { id: branchId }
+    : (!isAdmin ? { id: { [Op.in]: allowedBranches.length ? allowedBranches : [-1] } } : {});
+  const branchRows = await Branch.findAll({ where: { restaurantId, ...branchLookupWhere }, attributes: ['id', 'name'] });
   const branches = new Map(branchRows.map((row) => [Number(row.id), row]));
   const scheduledByEmployee = new Map();
   for (const shift of shifts) {
