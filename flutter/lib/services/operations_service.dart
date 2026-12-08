@@ -267,6 +267,16 @@ class OperationsService {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  Future<void> assignWaiter(String orderId, String userId) async {
+    await _request('PATCH', '/orders/$orderId/assignment',
+        body: {'userId': int.parse(userId)});
+  }
+
+  Future<void> assignKitchenEmployee(String ticketId, String userId) async {
+    await _request('PATCH', '/kitchen/tickets/$ticketId/assignment',
+        body: {'userId': int.parse(userId)});
+  }
+
   Future<void> updateOrder(String id, String status) async {
     await _request('PATCH', '/orders/$id/status', body: {'status': status});
   }
