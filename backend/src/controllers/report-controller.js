@@ -25,4 +25,15 @@ function employeeProductivity(req,res,next){
  if(!Number.isSafeInteger(restaurantId)||restaurantId<1){const e=new Error('Staff account is not assigned to a restaurant.');e.statusCode=403;return next(e);}
  return service.employeeProductivity(restaurantId,req.query,req.user).then(data=>success(res,data,'Employee productivity report loaded.')).catch(next);
 }
-module.exports={overview,financial,analytics,consolidated,financialCsv,analyticsCsv,financialPdf,analyticsPdf,employeeProductivity};
+
+function performanceTargets(req,res,next){
+ const restaurantId=Number(req.auth?.restaurantId);
+ if(!Number.isSafeInteger(restaurantId)||restaurantId<1){const e=new Error('Staff account is not assigned to a restaurant.');e.statusCode=403;return next(e);}
+ return require('../services/employee-performance-service').listTargets(restaurantId,req.query,req.user).then(data=>success(res,data,'Performance targets loaded.')).catch(next);
+}
+function setPerformanceTarget(req,res,next){
+ const restaurantId=Number(req.auth?.restaurantId);
+ if(!Number.isSafeInteger(restaurantId)||restaurantId<1){const e=new Error('Staff account is not assigned to a restaurant.');e.statusCode=403;return next(e);}
+ return require('../services/employee-performance-service').setTarget(restaurantId,{id:req.auth.sub,roles:req.user.roles,branchIds:req.user.branchIds,ipAddress:req.ip},req.body||{}).then(data=>success(res,data,'Performance target saved.')).catch(next);
+}
+module.exports={overview,financial,analytics,consolidated,financialCsv,analyticsCsv,financialPdf,analyticsPdf,employeeProductivity,performanceTargets,setPerformanceTarget};
