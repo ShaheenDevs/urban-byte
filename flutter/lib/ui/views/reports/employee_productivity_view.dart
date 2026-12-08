@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../../../services/report_service.dart';
 import '../../../services/inventory_service.dart';
 import '../../../models/inventory_item.dart';
+import 'employee_performance_targets_panel.dart';
 
 class EmployeeProductivityView extends StatefulWidget {
-  const EmployeeProductivityView({super.key});
+  const EmployeeProductivityView({super.key, this.canManageTargets = false});
+  final bool canManageTargets;
   @override
   State<EmployeeProductivityView> createState() =>
       _EmployeeProductivityViewState();
@@ -191,6 +193,12 @@ class _EmployeeProductivityViewState extends State<EmployeeProductivityView> {
                                   ],
                                 ),
                               ),
+                            ),
+                            EmployeePerformanceTargetsPanel(
+                              branches: _branches,
+                              branchId: _branchId,
+                              periodMonth: _date(_from).substring(0, 7),
+                              canManage: widget.canManageTargets,
                             ),
                             _sectionTitle('Waiter performance'),
                             if (waiters.isEmpty)
